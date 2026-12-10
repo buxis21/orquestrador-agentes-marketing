@@ -663,7 +663,7 @@ $('#view').addEventListener('click', async e => {
   if (d.new) { if (S.busy) return; S.cur = null; S.msgs = []; S.pend = []; renderAgent(); $('#inp').focus(); return; }
   if (d.chat) { if (S.busy) return; const c = d.chat === 'ex_igan' ? exampleChat() : S.chats.find(x => x.id === d.chat); if (c) { S.cur = c; S.msgs = await loadMsgs(c); S.sel = 0; S.pend = []; S.planOpen = !!c.plan && innerWidth > 1100; renderAgent(); } return; }
   if (d.drawer) { $('#side').classList.toggle('open'); return; }
-  if (d.instr) { $('#ovTitle').textContent = S.agent.commit ? `${S.agent.name} · instrucciones de ${srcOf(S.agent)}${S.agent.repo ? ` (${S.agent.commit})` : ''}` : `${S.agent.name} · instrucciones`; $('#ovBody').textContent = 'Cargando…'; $('#ov').hidden = false; try { $('#ovBody').textContent = await prompt(S.agent.id); } catch (er) { $('#ovBody').textContent = er.message; } $('#ovClose').focus(); return; }
+  if (d.instr) { $('#ovBody').style.fontFamily = ''; $('#ovTitle').textContent = S.agent.commit ? `${S.agent.name} · instrucciones de ${srcOf(S.agent)}${S.agent.repo ? ` (${S.agent.commit})` : ''}` : `${S.agent.name} · instrucciones`; $('#ovBody').textContent = 'Cargando…'; $('#ov').hidden = false; try { $('#ovBody').textContent = await prompt(S.agent.id); } catch (er) { $('#ovBody').textContent = er.message; } $('#ovClose').focus(); return; }
   if (d.attach) { $('#file').click(); return; }
   if (t.id === 'send') { S.busy ? S.ctrl?.abort() : send(); return; }
   if (d.s) { $('#inp').value = d.s; autosize(); $('#inp').focus(); return; }
@@ -707,18 +707,23 @@ function drawIcon() {
 async function desktopSetup() {
   const d = await use('desktop');
   if (d?.window) { d.app?.dock?.setIcon(drawIcon()).catch(() => {}); d.window.setOptions({ width: 1280, height: 840, minWidth: 380, minHeight: 560 }).catch(() => {}); return; }
-  const inst = d?.install; if (!inst) return;
-  d.app?.dock?.setIcon?.(drawIcon()).catch(() => {});
-  const b = $('#instBtn');
+  const inst = d?.install, b = $('#instBtn');
+  if (inst) d.app?.dock?.setIcon?.(drawIcon()).catch(() => {});
+  const help = installed => { $('#ovTitle').textContent = installed ? 'La app ya está instalada' : 'Cómo instalar la app en el ordenador';
+    $('#ovBody').textContent = installed
+      ? 'Ya tienes "Orquestador de agentes de marketing" instalada en este ordenador.\n\nBúscala entre tus aplicaciones (en Mac, en Launchpad o en la carpeta Aplicaciones; en Windows, en el menú Inicio) y ábrela desde ahí.'
+      : '1. Abre la app de escritorio de Claude (Mac o Windows). Desde el navegador o el móvil no se puede instalar.\n2. Dentro de esa app, abre el enlace de este orquestador:\n   https://claude.ai/artifact/HTHXcgUsU2vGgZqfyhkVgT\n3. Pulsa "Instalar en el ordenador" arriba a la derecha, o en el menú del artefacto (los tres puntos) elige "Install as app".\n4. Confirma en el aviso de Claude. Se queda como una app más, con el icono de la bola.';
+    $('#ovBody').style.fontFamily = 'inherit'; $('#ov').hidden = false; $('#ovClose').focus(); };
   const offer = st => {
-    if (st === 'cancelled' || st === 'failed') { b.disabled = false; return; }
-    if (st === 'opened') { b.disabled = false; return; }
-    const open = st === 'installed' && inst.open;
-    if (!open && st !== 'available') { b.hidden = true; return; }
-    b.textContent = open ? 'Abrir la app' : 'Instalar en el ordenador'; b.hidden = false; b.disabled = false;
-    b.onclick = () => { b.disabled = true; inst[open ? 'open' : 'request']().then(offer, () => { b.disabled = false; }); };
+    b.hidden = false; b.disabled = false;
+    if (st === 'cancelled' || st === 'failed' || st === 'opened') return;
+    if (st === 'available') { b.textContent = 'Instalar en el ordenador'; b.onclick = () => { b.disabled = true; inst.request().then(offer, () => { b.disabled = false; }); }; return; }
+    if (st === 'installed' && inst.open) { b.textContent = 'Abrir la app'; b.onclick = () => { b.disabled = true; inst.open().then(offer, () => { b.disabled = false; }); }; return; }
+    if (st === 'installed') { b.textContent = 'App instalada'; b.onclick = () => help(true); return; }
+    b.textContent = 'Instalar en el ordenador'; b.onclick = () => help(false);
   };
-  try { offer(await inst.state()); } catch {}
+  let st = null; try { st = inst ? await inst.state() : null; } catch {}
+  offer(st);
 }
 desktopSetup();
 
