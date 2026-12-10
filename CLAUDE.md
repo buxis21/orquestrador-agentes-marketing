@@ -8,7 +8,7 @@ Contexto para Claude Code. Este repo continúa una conversación con Alba (Westl
 - Para publicar, usa las herramientas de artefactos de Claude (`publish_files` con `slug`) y sube los archivos de `site/`. Primero llama a `list_files`.
 - No crees un artefacto nuevo: la app instalada es esta.
 - Capacidades declaradas: `db`, `user`, `sample` (con imágenes), `ui` (claims: all) y `desktop`.
-- La página no tiene botón de instalar, porque Alba ya la tiene instalada.
+- Arriba a la derecha sale el botón "Instalar en el ordenador" (o "Abrir la app" si ya está instalada), solo donde Claude ofrece instalar (`desktop.install.state()`); dentro de la propia app no sale. Alba lo pidió de vuelta el 10 de diciembre.
 - Dentro de la app, `desktopSetup()` pone el icono, que es la bola, y llama a `setOptions` siempre con las mismas opciones. Si cambian, la ventana se recarga sin parar.
 
 ## Cómo funciona

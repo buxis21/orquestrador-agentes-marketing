@@ -35,6 +35,7 @@ a{color:var(--brand)}
 .crumb{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
 .status b{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:1px}
+.instbtn{font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid #6BC3E1;background:transparent;color:inherit;cursor:pointer;white-space:nowrap}.instbtn:hover{background:rgba(107,195,225,.16)}.instbtn:disabled{opacity:.6;cursor:default}@media(max-width:520px){.instbtn{font-size:12px;padding:5px 10px}}
 .status.ok b{background:#2fae6b}.status.off b{background:#e0a100}
 .view{min-height:0;overflow:auto}
 .home{max-width:1120px;margin:0 auto;padding:clamp(24px,4vw,48px) max(16px,3vw) 48px}
@@ -248,6 +249,7 @@ body.hubmode .app{background:radial-gradient(ellipse 70% 60% at 50% 52%,#143272 
     <div class="brand" id="home" role="link" tabindex="0"><i></i>Westlabs <small>Marketing</small></div>
     <span class="crumb" id="crumb"></span>
     <div class="status" id="status"><b></b>Conectando…</div>
+    <button class="instbtn" id="instBtn" type="button" hidden></button>
   </header>
   <main class="view" id="view"><div class="loading">Cargando tus agentes de marketing…</div></main>
 </div>
@@ -705,6 +707,18 @@ function drawIcon() {
 async function desktopSetup() {
   const d = await use('desktop');
   if (d?.window) { d.app?.dock?.setIcon(drawIcon()).catch(() => {}); d.window.setOptions({ width: 1280, height: 840, minWidth: 380, minHeight: 560 }).catch(() => {}); return; }
+  const inst = d?.install; if (!inst) return;
+  d.app?.dock?.setIcon?.(drawIcon()).catch(() => {});
+  const b = $('#instBtn');
+  const offer = st => {
+    if (st === 'cancelled' || st === 'failed') { b.disabled = false; return; }
+    if (st === 'opened') { b.disabled = false; return; }
+    const open = st === 'installed' && inst.open;
+    if (!open && st !== 'available') { b.hidden = true; return; }
+    b.textContent = open ? 'Abrir la app' : 'Instalar en el ordenador'; b.hidden = false; b.disabled = false;
+    b.onclick = () => { b.disabled = true; inst[open ? 'open' : 'request']().then(offer, () => { b.disabled = false; }); };
+  };
+  try { offer(await inst.state()); } catch {}
 }
 desktopSetup();
 
