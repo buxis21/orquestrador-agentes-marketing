@@ -1,15 +1,18 @@
 {
  "owner": "buxis21",
- "syncedAt": "2026-12-10T16:16:29+00:00",
+ "syncedAt": "2026-12-10T16:24:45+00:00",
  "agents": [
   {
    "id": "orq",
    "name": "Orquestador",
-   "repo": "orquestador-agentes-marketing",
-   "url": "https://github.com/buxis21/orquestador-agentes-marketing",
+   "repo": "orquestrador-agentes-marketing",
+   "url": "https://github.com/buxis21/orquestrador-agentes-marketing",
    "color": "#3aa7d6",
    "kind": "orq",
    "pending": false,
+   "commit": "b0e326f",
+   "commitDate": "2026-12-10T16:24:45+00:00",
+   "commitMsg": "Orquestador de agentes de marketing: bola de píxeles, orquestador, chats por agente y contexto de la conversación",
    "chars": 7552,
    "desc": "Cuéntale lo que necesitas: decide qué agentes lo hacen, en qué orden, y les prepara el encargo.",
    "sugg": [
