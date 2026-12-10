@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orquestador de agentes de marketing</title>
+<meta name="claude:search" content="Orquestador de los agentes de marketing de Westlabs. La portada es oscura, azul noche, con una bola brillante hecha de píxeles en el centro que gira; de la bola salen líneas hacia las tarjetas de cristal de cada agente (Vídeo, Publicidad, Newsletter y Portadas de Instagram). Al pulsar la bola se abre el orquestador, que reparte cada petición entre los agentes y les prepara el encargo; al pulsar un agente se entra en sus chats, donde se le hacen peticiones y se adjuntan archivos. Cada agente sigue las reglas de su repositorio de GitHub.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE marketing control room: a glowing core that sends work out to specialists; inside, a calm everyday chat
+   HUB dark navy night, pixel-rendered 3D orb (orchestrator) in the centre, glass agent tiles wired to it with pixel dashes and travelling packets
+   (the chat views below keep the earlier light, quiet look)
+   was: VOICE everyday work tool: light, quiet, tidy
+   IDEA a studio's team board: each specialist has a desk (agent) with its own folders (chats)
+   PICTURE the agent cards on the home screen; inside, the chat itself, and for Vídeo the reel timeline
+   COLOUR white ground, ink navy #12203a, Westlabs blue #1E355F for actions, celeste #6BC3E1 accent, one soft tint per agent
+   TYPE Poppins throughout
+   LAYOUT home: header, title, card grid, recent chats; agent: chats sidebar | chat | optional reel panel; phone: one column, chats in a drawer */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1626);--soft:light-dark(#f6f7f9,#151d30);--line:light-dark(#e4e7ec,#27324a);--ink:light-dark(#12203a,#e9eef7);--mute:light-dark(#5f6b80,#9aa7bd);--brand:light-dark(#1E355F,#6BC3E1);--onbrand:light-dark(#ffffff,#0b1430);--cel:#6BC3E1;--userb:light-dark(#eaf4fb,#1b3150);--warn:light-dark(#9a6200,#ffcf6b);--bad:light-dark(#b3261e,#ff8f8f);--card:light-dark(#ffffff,#141c2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Poppins,system-ui,-apple-system,sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--brand)}
+:focus-visible{outline:2px solid var(--cel);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.bar{display:flex;align-items:center;gap:12px;padding:12px max(16px,2.4vw);border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap;cursor:pointer}
+.brand i{display:block;width:22px;height:5px;background:var(--cel);border-radius:2px}
+.brand small{font-weight:400;color:var(--mute);font-size:14px}
+.crumb{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.status b{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:1px}
+.status.ok b{background:#2fae6b}.status.off b{background:#e0a100}
+.view{min-height:0;overflow:auto}
+.home{max-width:1120px;margin:0 auto;padding:clamp(24px,4vw,48px) max(16px,3vw) 48px}
+.home h1{font-size:clamp(28px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+.home .lead{color:var(--mute);margin:0 0 28px;max-width:62ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.acard{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;min-height:210px;transition:border-color .15s,box-shadow .15s}
+.acard:hover{border-color:color-mix(in srgb,var(--ac) 60%,var(--line));box-shadow:0 6px 24px -12px color-mix(in srgb,var(--ac) 60%,transparent)}
+.acard.off{opacity:.6;cursor:default}
+.tile{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--bg));flex:none}
+.acard h2{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
+.acard p{margin:0;color:var(--mute);font-size:14px;flex:1}
+.gh{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh svg{flex:none}
+.foot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.recent{margin-top:36px}
+.recent h3{font-size:16px;margin:0 0 10px;font-weight:600}
+.rrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;min-height:48px}
+.rrow:hover{background:var(--soft)}
+.rrow .tile{width:30px;height:30px;font-size:13px;border-radius:8px}
+.rrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow small{color:var(--mute);font-size:13px;white-space:nowrap}
+.sync{margin-top:28px;font-size:13px;color:var(--mute)}
+.agentv{height:100%;display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0}
+.agentv.withplan{grid-template-columns:270px minmax(0,1fr) minmax(360px,440px)}
+.side{background:var(--soft);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.back{display:flex;align-items:center;gap:6px;padding:14px 16px 4px;font-size:14px;color:var(--mute);min-height:40px}
+.back:hover{color:var(--ink)}
+.ahead{display:flex;gap:12px;align-items:center;padding:10px 16px 4px}
+.ahead b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.ahead .gh{margin-top:2px}
+.newc{margin:12px 16px 8px;padding:10px 14px;border-radius:10px;background:var(--brand);color:var(--onbrand);font-weight:600;text-align:left;min-height:44px}
+.newc:hover{filter:brightness(1.1)}
+.clist{flex:1;overflow:auto;padding:4px 8px 8px}
+.citem{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:8px;min-height:44px}
+.citem:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.citem[aria-current=true]{background:var(--bg);box-shadow:0 0 0 1px var(--line)}
+.citem span{display:block;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.citem small{color:var(--mute);font-size:12px}
+.chat{display:flex;flex-direction:column;min-height:0}
+.chead{display:flex;align-items:center;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line)}
+#ctitle{flex:1;border:1px solid transparent;background:transparent;border-radius:8px;padding:6px 8px;font-size:15px;font-weight:600}
+#ctitle:hover,#ctitle:focus{border-color:var(--line)}
+.ghost{padding:7px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;color:var(--mute);white-space:nowrap;min-height:36px}
+.ghost:hover{color:var(--ink);border-color:var(--mute)}
+.ghost.danger{color:var(--bad);border-color:var(--bad)}
+#drawerBtn{display:none}
+.msgs{flex:1;overflow:auto;padding:24px max(20px,4%) 12px;display:flex;flex-direction:column;gap:18px}
+.msgs>*{flex-shrink:0}
+.m{max-width:760px;width:100%;margin:0 auto;overflow-wrap:anywhere}
+.m.user{display:flex;flex-direction:column;align-items:flex-end}
+.m.user .bub{background:var(--userb);padding:10px 14px;border-radius:14px;border-bottom-right-radius:4px;max-width:88%}
+.m.asst{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px}
+.m.asst .tile{width:30px;height:30px;font-size:13px;border-radius:8px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.acts button,.acts select{font-size:13px;color:var(--mute);padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:34px}
+.acts button:hover{color:var(--ink);border-color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+.planchip{font-size:13px;color:var(--brand);font-weight:500;margin-top:8px}
+.planchip.bad{color:var(--warn)}
+.md p{margin:0 0 10px}.md p:last-child{margin-bottom:0}.md ul,.md ol{margin:4px 0 10px;padding-left:22px}.md li{margin:2px 0}
+.md h4{font-size:14px;margin:16px 0 6px;font-weight:600}.md h4:first-child{margin-top:0}
+.md code{background:var(--soft);border:1px solid var(--line);padding:0 5px;border-radius:4px;font-size:13px}
+.md pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12.5px;line-height:1.5;white-space:pre}
+.md blockquote{margin:6px 0;padding-left:12px;border-left:3px solid var(--cel);color:var(--mute)}
+.md hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.tw{overflow-x:auto;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px}
+.md table{border-collapse:collapse;font-size:13px;width:100%}
+.md th,.md td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.md tr:last-child td{border-bottom:0}
+.md th{color:var(--mute);font-weight:500;font-size:13px;background:var(--soft)}
+.md td:first-child,.md th:first-child{white-space:nowrap}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;justify-content:flex-end}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip button{color:var(--mute);font-size:16px;line-height:1;padding:0 2px}
+.empty{max-width:560px;margin:auto;text-align:center;padding:20px 0}
+.empty .tile{width:56px;height:56px;font-size:22px;border-radius:16px;margin:0 auto 12px}
+.empty h2{margin:0 0 6px;font-size:19px;letter-spacing:-.01em}
+.empty p{color:var(--mute);margin:0 0 18px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sugg button{padding:8px 14px;border-radius:99px;border:1px solid var(--line);font-size:13px;min-height:40px;background:var(--bg)}
+.sugg button:hover{border-color:var(--mute)}
+.err{color:var(--bad);font-size:14px;max-width:760px;margin:0 auto;width:100%}
+.typing::after{content:"";display:inline-block;width:7px;height:14px;background:var(--cel);margin-left:3px;vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.composer{padding:8px max(20px,4%) 16px}
+.cbox{max-width:760px;margin:0 auto;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 2px 12px -6px rgba(18,32,58,.18);padding:8px}
+.cbox:focus-within{border-color:var(--mute)}
+.pend{display:flex;flex-wrap:wrap;gap:6px;padding:4px 4px 8px}
+.pend:empty{display:none}
+.row{display:flex;gap:6px;align-items:flex-end}
+#inp{flex:1;resize:none;min-height:44px;max-height:200px;border:0;background:transparent;padding:10px 8px;font-size:15px;line-height:1.4;outline:none}
+.icon{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--mute)}
+.icon:hover{background:var(--soft);color:var(--ink)}
+#send{background:var(--brand);color:var(--onbrand)}
+#send:hover{filter:brightness(1.1)}
+.hint{max-width:760px;margin:6px auto 0;font-size:12.5px;color:var(--mute);text-align:center}
+.drop .cbox{border-color:var(--cel);box-shadow:0 0 0 3px color-mix(in srgb,var(--cel) 35%,transparent)}
+.plan{border-left:1px solid var(--line);overflow:auto;min-height:0;background:var(--bg)}
+.ptabs{display:flex;gap:4px;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3;align-items:center}
+.ptabs button{padding:6px 12px;border-radius:8px;font-size:14px;color:var(--mute);min-height:36px}
+.ptabs button[aria-selected=true]{background:var(--soft);color:var(--ink);font-weight:500}
+.ptabs .x{margin-left:auto;font-size:20px;width:36px}
+.sec{padding:16px 20px;border-bottom:1px solid var(--line)}
+.sec h2{font-size:16px;margin:0;font-weight:600}
+.sec h3{font-size:15px;margin:0 0 4px;font-weight:600}
+.meta{color:var(--mute);font-size:13px;margin:2px 0 0}
+.stage{display:grid;grid-template-columns:128px minmax(0,1fr);gap:14px;margin-top:14px}
+.phone{aspect-ratio:9/16;border-radius:16px;border:3px solid #1f2d4d;background:linear-gradient(180deg,#2a3f6c,#121e3d 55%,#0a1430);position:relative;overflow:hidden}
+.phone.broll{background:repeating-linear-gradient(135deg,#1b2b52 0 8px,#22355f 8px 16px)}
+.ttl{position:absolute;left:0;right:0;text-align:center;line-height:1.02;color:#fff}
+.ttl i{display:block;width:18px;height:2px;background:var(--cel);margin:0 auto 4px}
+.ttl .Light{font-weight:400;font-size:10px}.ttl .Bold{font-weight:700;font-size:19px}.ttl .Bold2{font-weight:700;font-size:13px}
+.sub{position:absolute;left:6px;right:6px;bottom:27%;text-align:center;font-weight:700;font-size:11px;line-height:1.15;color:#fff;text-shadow:0 1px 3px #000}
+.sub em{font-style:normal;color:var(--cel)}
+.said em,.tr em{font-style:normal;color:var(--brand);font-weight:600}
+.ptag{position:absolute;top:6px;left:6px;font-size:10px;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:6px;color:#cdeefa}
+.said{font-size:14px;margin:8px 0 0}
+.warn{color:var(--warn);font-size:13px;margin:6px 0 0}
+.tl{margin-top:16px;display:grid;grid-template-columns:64px minmax(0,1fr);row-gap:6px;font-size:12px}
+.tl .lab{color:var(--mute);align-self:center}
+.lane{position:relative;height:28px;background:var(--soft);border-radius:6px}
+.blk{position:absolute;top:0;bottom:0;border-radius:5px;font-size:11px;padding:0 4px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;color:#0b1430;font-weight:600}
+.blk.v{cursor:pointer;border:1px solid rgba(0,0,0,.12)}
+.blk.v[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px;z-index:2}
+.blk.b{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--mute) 45%,transparent) 0 4px,color-mix(in srgb,var(--mute) 25%,transparent) 4px 8px)}
+.blk.t{background:var(--cel);height:10px;top:9px}
+.axis{position:relative;height:16px;color:var(--mute);font-size:11px}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tr{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.tr:first-child{border-top:0}
+.n{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:600}
+.tr .top{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.tr .top span{color:var(--mute);font-size:13px;white-space:nowrap}
+.tr p{margin:2px 0 0;font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{padding:9px 14px;border-radius:10px;background:var(--brand);color:var(--onbrand);font-weight:600;min-height:42px}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+pre.cfg{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px;line-height:1.5;max-height:340px;overflow:auto;white-space:pre;margin:12px 0 0}
+.clips{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px}
+.clip{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;padding:6px 10px;background:var(--soft);border-radius:8px}
+.clip span{color:var(--mute);font-size:13px;white-space:nowrap}
+.clip button{color:var(--mute);padding:4px 8px;font-size:13px}
+#notes{width:100%;min-height:120px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.45;resize:vertical}
+label.lbl{display:block;font-size:13px;color:var(--mute);margin:4px 0 6px}
+.overlay{position:fixed;inset:0;background:rgba(10,20,40,.35);display:grid;place-items:center;padding:16px;z-index:50}
+.overlay[hidden]{display:none}
+.modal{background:var(--bg);border-radius:16px;max-width:760px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px -20px rgba(0,0,0,.4)}
+.modal .mh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal .mh b{flex:1}
+.modal pre{margin:0;padding:16px 18px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.55;font-family:ui-monospace,Menlo,monospace}
+.loading{padding:48px;text-align:center;color:var(--mute)}
+@media(max-width:1100px){.agentv.withplan{grid-template-columns:240px minmax(0,1fr)}.agentv.withplan .plan{position:fixed;right:0;top:0;bottom:0;width:min(440px,100%);z-index:40;box-shadow:-12px 0 40px -20px rgba(0,0,0,.4)}}
+@media(max-width:760px){.agentv,.agentv.withplan{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;bottom:0;width:min(300px,86%);z-index:45;transform:translateX(-105%);transition:transform .2s;box-shadow:12px 0 40px -20px rgba(0,0,0,.4)}.side.open{transform:none}#drawerBtn{display:inline-flex}.chead{padding:8px 12px}.msgs{padding:16px 14px 8px}.composer{padding:6px 10px 12px}.status{display:none}.stage{grid-template-columns:104px minmax(0,1fr)}.hint{display:none}}
+@media(prefers-reduced-motion:reduce){.typing::after{animation:none}.side{transition:none}}
+/* ---------- hub (portada con la bola) ---------- */
+body.hubmode{--bg:#07102a;--soft:#0e1a3a;--line:rgba(150,190,255,.16);--ink:#eef4ff;--mute:#9fb0cf;--brand:#6BC3E1;--onbrand:#07102a;--card:rgba(255,255,255,.05);color-scheme:dark}
+body.hubmode .bar{background:transparent;border-bottom-color:rgba(150,190,255,.10)}
+body.hubmode .app{background:radial-gradient(ellipse 70% 60% at 50% 52%,#143272 0%,#0b1c46 38%,#07102a 72%,#050b1e 100%)}
+.hub{min-height:100%;padding:clamp(18px,3vw,36px) max(16px,3vw) 40px;background-image:var(--stars);background-size:360px 360px;image-rendering:pixelated}
+.hubhead{text-align:center;max-width:640px;margin:0 auto clamp(8px,2vw,20px)}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8fd3ec;margin:0 0 10px;font-weight:600}
+.kick::before,.kick::after{content:"";width:6px;height:6px;background:#6BC3E1;box-shadow:0 0 8px #6BC3E1}
+.hubhead h1{font-size:clamp(26px,3.8vw,42px);line-height:1.04;letter-spacing:-.025em;margin:0 0 10px;font-weight:700;color:#fff}
+.hubhead p{color:#a9bbdc;margin:0;font-size:14px}
+.stage{position:relative;display:grid;grid-template-columns:minmax(220px,300px) minmax(260px,400px) minmax(220px,300px);grid-auto-rows:auto;justify-content:center;align-items:center;gap:28px clamp(36px,6vw,96px);max-width:1180px;margin:0 auto;padding:10px 0}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
+.wires path{fill:none;stroke:#6BC3E1;stroke-opacity:.42;stroke-width:2;stroke-dasharray:4 6}
+.wires path.off{stroke:#9fb0cf;stroke-opacity:.18}
+.wires rect{fill:#bdf0ff;filter:drop-shadow(0 0 4px #6BC3E1)}
+.orb{grid-column:2;grid-row:1/span var(--rows,2);position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:24px;padding:0 0 6px}
+.orb canvas{width:min(100%,380px);aspect-ratio:1;image-rendering:pixelated;filter:drop-shadow(0 0 34px rgba(70,160,255,.38));transition:transform .25s,filter .25s}
+.orb:hover canvas{transform:scale(1.03);filter:drop-shadow(0 0 46px rgba(107,195,225,.55))}
+.orblab{display:flex;flex-direction:column;align-items:center;font-weight:600;font-size:15px;color:#fff;margin-top:-18px}
+.orblab small{font-weight:400;font-size:12px;color:#a9bbdc}
+.orblab .go{margin-top:8px;font-size:12.5px;font-weight:600;color:#07102a;background:#6BC3E1;border-radius:99px;padding:6px 14px;box-shadow:0 0 18px -2px rgba(107,195,225,.6)}
+.node{position:relative;z-index:1;text-align:left;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;color:#eef4ff;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03) 60%);border:1px solid rgba(150,190,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 24px 48px -28px rgba(0,0,0,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s,transform .2s}
+.node.L{grid-column:1;grid-row:var(--r)}.node.R{grid-column:3;grid-row:var(--r)}
+.node:hover{border-color:color-mix(in srgb,var(--ac) 70%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px color-mix(in srgb,var(--ac) 30%,transparent),0 18px 44px -18px color-mix(in srgb,var(--ac) 70%,transparent);transform:translateY(-2px)}
+.node.off{border-style:dashed;opacity:.62;cursor:default;transform:none;box-shadow:none}
+.node .nt{display:flex;align-items:center;gap:12px}
+.node h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.node p{margin:0;font-size:12.5px;color:#b3c2de;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.node .nf{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#93a6c9;border-top:1px solid rgba(150,190,255,.12);padding-top:8px;white-space:nowrap}
+.node .nf span{overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}.node .nf svg{flex:none}
+.px{display:block;image-rendering:pixelated;shape-rendering:crispEdges}
+.node .tile{background:color-mix(in srgb,var(--ac) 22%,#07102a);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent),0 0 16px -4px var(--ac)}
+.tile.orbt{background:radial-gradient(circle at 38% 34%,#e9fbff 0 8%,#6BC3E1 22%,#2a6fc4 48%,#0d2558 74%) !important;color:transparent;border-radius:50%}
+.hubrec{max-width:880px;margin:clamp(20px,3vw,36px) auto 0;padding:14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.12)}
+.hubrec h3{margin:0 0 6px 8px;font-size:13px;font-weight:600;color:#cfe0ff}
+.hubrec .rrow:hover{background:rgba(255,255,255,.06)}
+.hubrec .rrow small{color:#93a6c9}
+.hub .sync{text-align:center;color:#8193b6}
+.hub .sync a{color:#8fd3ec}
+/* encargos del orquestador */
+.enc{margin-top:12px;border:1px solid var(--line);border-left:3px solid var(--ac);border-radius:12px;background:var(--soft);padding:12px 14px}
+.ench{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.ench .tile{width:28px;height:28px;border-radius:8px}
+.ench b{flex:1;font-size:13px}
+.ench span{font-size:12.5px;color:var(--mute)}
+.enc .md{font-size:13px}
+.enc .go{margin-top:10px;padding:8px 14px;border-radius:10px;background:var(--brand);color:var(--onbrand);font-weight:600;font-size:14px;min-height:40px}
+.enc .go[disabled]{opacity:.5;cursor:default}
+@media(max-width:900px){.stage{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;max-width:620px}.orb{grid-column:1/-1;grid-row:1}.orb canvas{width:min(78vw,300px)}.node.L,.node.R{grid-column:auto;grid-row:auto}.wires{display:none}.orblab{margin-top:-8px}}
+.node .nf span:first-child{min-width:0}@media(max-width:480px){.node h2{font-size:15px}.node{padding:12px}.node p{display:none}.node .nf{flex-direction:column;gap:2px}.hubhead p{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand" id="home" role="link" tabindex="0"><i></i>Westlabs <small>Marketing</small></div>
+    <span class="crumb" id="crumb"></span>
+    <div class="status" id="status"><b></b>Conectando…</div>
+  </header>
+  <main class="view" id="view"><div class="loading">Cargando tus agentes de marketing…</div></main>
+</div>
+<div class="overlay" id="ov" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="mh"><b id="ovTitle"></b><button class="ghost" id="ovClose">Cerrar</button></div><pre id="ovBody"></pre></div></div>
+<input type="file" id="file" multiple hidden accept=".json,.txt,.srt,.vtt,.md,.csv,.html,image/png,image/jpeg,image/webp,image/gif">
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FPS = 30, fr = t => Math.round(t * FPS) / FPS, f2 = x => (+x || 0).toFixed(2);
+const CLIPC = ['#6BC3E1', '#9fd7ee', '#4aa6d6', '#c5e9f6', '#7cb8e8', '#a9cdf2'];
+const GH = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 00-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.4.7 0-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 014 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 008 0z"/></svg>';
+const I_SEND = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+const I_STOP = '<svg width="14" height="14" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+const I_CLIP = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"/></svg>';
+const S = { meta: null, agents: [], prompts: {}, ex: null, db: null, uid: null, sample: null, imgs: false, live: false, chats: [], agent: null, cur: null, msgs: [], pend: [], busy: false, ctrl: null, sel: 0, showCfg: false, planOpen: false, ptab: 'plan' };
+const use = n => { try { return window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null); } catch { return Promise.resolve(null); } };
+const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const A = id => S.agents.find(a => a.id === id);
+const tile = (a, cls = '') => a?.kind === 'orq' ? `<span class="tile orbt ${cls}" aria-hidden="true"></span>` : `<span class="tile ${cls}" style="--ac:${esc(a?.color || '#888')}">${PIX[a?.id] ? pix(a.id, cls === 'big' ? 26 : 20) : esc((a?.name || '?')[0])}</span>`;
+function ago(ts) { if (!ts) return ''; const d = (Date.now() - ts) / 6e4; if (d < 1) return 'ahora'; if (d < 60) return 'hace ' + Math.round(d) + ' min'; if (d < 1440) return 'hace ' + Math.round(d / 60) + ' h'; return new Date(ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); }
+const fdate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); };
+function status(cls, t) { const s = $('#status'); s.className = 'status ' + cls; s.innerHTML = '<b></b>' + esc(t); }
+
+/* ---------- pixel art ---------- */
+const PIX = {
+  video: ['............', '.##########.', '.#........#.', '.#..##....#.', '.#..###...#.', '.#..####..#.', '.#..####..#.', '.#..###...#.', '.#..##....#.', '.#........#.', '.##########.', '............'],
+  publi: ['............', '.........#..', '.......###..', '.##..#####..', '.#########..', '.#########.#', '.#########..', '.##..#####.#', '..#....###..', '..#......#..', '..##........', '............'],
+  newsletter: ['............', '............', '.##########.', '.##......##.', '.#.#....#.#.', '.#..#..#..#.', '.#...##...#.', '.#........#.', '.#........#.', '.##########.', '............', '............'],
+  portadas: ['............', '.##########.', '.#........#.', '.#.....##.#.', '.#.....##.#.', '.#........#.', '.#...#....#.', '.#..###..#.#', '.#.#####.###', '.##########.', '............', '............'],
+};
+function pix(id, size = 22) {
+  const p = PIX[id]; if (!p) return '';
+  let r = ''; p.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }));
+  return `<svg class="px" width="${size}" height="${size}" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">${r}</svg>`;
+}
+
+/* ---------- la bola: render 3D por píxel con tramado ordenado ---------- */
+const PAL = [[5, 11, 30], [10, 26, 66], [18, 48, 112], [27, 78, 160], [40, 122, 204], [107, 195, 225], [178, 234, 251], [255, 255, 255]];
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+const nrm = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+const LI = nrm(-.5, -.62, .62), HV = nrm(LI[0], LI[1], LI[2] + 1);
+const h3 = (a, b, c) => { let n = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2246822519); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+function orbFrame(ctx, N, t) {
+  const img = ctx.createImageData(N, N), d = img.data, c = (N - 1) / 2, R = N * .31;
+  const ca = Math.cos(t * .32), sa = Math.sin(t * .32), tl = -.32, ct = Math.cos(tl), st = Math.sin(tl), tick = Math.floor(t * 1.6);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (x - c) / R, dy = (y - c) / R, r2 = dx * dx + dy * dy, b = BAY[(y & 3) * 4 + (x & 3)];
+    const rx = dx * ct - dy * st, ry = dx * st + dy * ct, re = (rx / 1.62) ** 2 + (ry / .36) ** 2, ring = Math.abs(re - 1) < .075, front = ry > 0;
+    let I = -1;
+    if (r2 <= 1) {
+      const nz = Math.sqrt(1 - r2), dif = Math.max(0, dx * LI[0] + dy * LI[1] + nz * LI[2]);
+      const X = dx * ca + nz * sa, Z = -dx * sa + nz * ca, lon = Math.atan2(X, Z), lat = Math.asin(Math.max(-1, Math.min(1, dy)));
+      const grid = (Math.abs(Math.sin(lon * 6)) < .1 || Math.abs(Math.sin(lat * 6)) < .09) ? 1 : 0;
+      const spark = h3(Math.floor((lon + 4) * 6), Math.floor((lat + 2) * 6), tick) > .9 ? 1 : 0;
+      const core = Math.exp(-(dx * dx + (dy - .28) ** 2) * 2.4), rim = Math.pow(1 - nz, 2.2);
+      const spec = Math.pow(Math.max(0, dx * HV[0] + dy * HV[1] + nz * HV[2]), 70);
+      I = .06 + .3 * dif + .34 * core + .75 * rim + (grid * .17 + spark * .3) * (.4 + .6 * nz) + .75 * spec;
+    }
+    if (ring && (front || r2 > 1)) { const an = Math.atan2(ry / .36, rx / 1.62); I = Math.sin(an * 16 - t * 2.6) > .15 ? .92 : .5; }
+    const i = (y * N + x) * 4;
+    if (I >= 0) { const k = Math.max(1, Math.min(7, Math.floor(I * 7 + b - .3))), p = PAL[k]; d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = 255; }
+    else { const dd = Math.sqrt(r2), h = .62 * Math.exp(-(dd - 1) * 3.6), k = Math.floor(h * 4 + b - .35); if (k > 0) { const p = PAL[Math.min(3, k)]; d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = k > 1 ? 255 : 150; } }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+let hubRAF = 0, hubT0 = performance.now(), wiresP = [];
+function hubLoop(now) {
+  const cv = $('#orb'); if (!cv) { hubRAF = 0; return; }
+  const t = (now - hubT0) / 1000;
+  if (!hubLoop.last || now - hubLoop.last > 45) { hubLoop.last = now; orbFrame(cv.getContext('2d'), cv.width, t); }
+  wiresP.forEach((w, k) => { if (!w.len) return; const f = ((t * .22 + k * .27) % 1), p = w.path.getPointAtLength(f * w.len); w.pk.setAttribute('x', Math.round(p.x / 2) * 2 - 2); w.pk.setAttribute('y', Math.round(p.y / 2) * 2 - 2); w.pk.setAttribute('opacity', (Math.sin(f * Math.PI) * 1).toFixed(2)); });
+  hubRAF = RM.matches ? 0 : requestAnimationFrame(hubLoop);
+}
+function drawWires() {
+  const st = $('#stage'), svg = $('#wires'), cv = $('#orb'); if (!st || !svg || !cv) return;
+  const S0 = st.getBoundingClientRect(), O = cv.getBoundingClientRect(), cx = O.left + O.width / 2 - S0.left, cy = O.top + O.height / 2 - S0.top, R = O.width * .36;
+  svg.setAttribute('viewBox', `0 0 ${S0.width} ${S0.height}`);
+  let h = ''; const items = [];
+  st.querySelectorAll('.node').forEach(n => {
+    const r = n.getBoundingClientRect(), nx = r.left + r.width / 2 - S0.left, ny = r.top + r.height / 2 - S0.top;
+    let ex, ey, side;
+    if (r.right - S0.left < cx - R * .5) { ex = r.right - S0.left; ey = ny; side = 'h'; }
+    else if (r.left - S0.left > cx + R * .5) { ex = r.left - S0.left; ey = ny; side = 'h'; }
+    else { ex = nx; ey = r.top - S0.top; side = 'v'; }
+    const a = Math.atan2(ey - cy, ex - cx), sx = cx + Math.cos(a) * R, sy = cy + Math.sin(a) * R, mx = (sx + ex) / 2, my = (sy + ey) / 2;
+    const dpath = side === 'h' ? `M${sx.toFixed(1)} ${sy.toFixed(1)} C${mx.toFixed(1)} ${sy.toFixed(1)} ${mx.toFixed(1)} ${ey.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}` : `M${sx.toFixed(1)} ${sy.toFixed(1)} C${sx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    const off = n.classList.contains('off');
+    h += `<path d="${dpath}" class="${off ? 'off' : ''}"/>`; items.push(off);
+  });
+  svg.innerHTML = h + items.map(off => off ? '' : '<rect width="4" height="4"/>').join('');
+  const paths = [...svg.querySelectorAll('path')], rects = [...svg.querySelectorAll('rect')]; let j = 0;
+  wiresP = paths.map((p, k) => items[k] ? null : { path: p, len: p.getTotalLength(), pk: rects[j++] }).filter(Boolean);
+  if (RM.matches) wiresP.forEach(w => w.pk.remove());
+}
+let hubRO = null;
+function starfield() {
+  const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d');
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 46; i++) { x.fillStyle = `rgba(${rnd() > .5 ? '160,210,255' : '255,255,255'},${(.08 + rnd() * .3).toFixed(2)})`; x.fillRect(Math.floor(rnd() * 180), Math.floor(rnd() * 180), 1, 1); }
+  return `url(${c.toDataURL()})`;
+}
+
+/* ---------- markdown ---------- */
+function inl(t) { return esc(t).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(«"])\*([^*\n]+)\*/g, '$1<em>$2</em>'); }
+function md(t) {
+  const ls = String(t || '').replace(/\r/g, '').split('\n'), out = []; let i = 0;
+  const start = /^(#{1,6}\s|\s*\||\s*>|\s*[-*•]\s|\s*\d+[.)]\s|\s*(---|\*\*\*)\s*$|\s*```)/;
+  while (i < ls.length) {
+    const l = ls[i];
+    if (!l.trim()) { i++; continue; }
+    if (/^\s*```/.test(l)) { const q = []; i++; while (i < ls.length && !/^\s*```/.test(ls[i])) q.push(ls[i++]); i++; out.push('<pre>' + esc(q.join('\n')) + '</pre>'); continue; }
+    if (/^#{1,6}\s/.test(l)) { out.push('<h4>' + inl(l.replace(/^#+\s*/, '')) + '</h4>'); i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+    if (/^\s*\|/.test(l)) { const rows = []; while (i < ls.length && /^\s*\|/.test(ls[i])) rows.push(ls[i++]); const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()); const body = rows.filter(r => !/^\s*\|[\s:|-]+\|?\s*$/.test(r)); out.push('<div class="tw"><table><thead><tr>' + cells(body[0] || '').map(c => '<th>' + inl(c) + '</th>').join('') + '</tr></thead><tbody>' + body.slice(1).map(r => '<tr>' + cells(r).map(c => '<td>' + inl(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>'); continue; }
+    if (/^\s*>/.test(l)) { const q = []; while (i < ls.length && /^\s*>/.test(ls[i])) q.push(inl(ls[i++].replace(/^\s*>\s?/, ''))); out.push('<blockquote>' + q.join('<br>') + '</blockquote>'); continue; }
+    if (/^\s*[-*•]\s/.test(l)) { const q = []; while (i < ls.length && /^\s*[-*•]\s/.test(ls[i])) q.push('<li>' + inl(ls[i++].replace(/^\s*[-*•]\s/, '')) + '</li>'); out.push('<ul>' + q.join('') + '</ul>'); continue; }
+    if (/^\s*\d+[.)]\s/.test(l)) { const q = []; while (i < ls.length && /^\s*\d+[.)]\s/.test(ls[i])) q.push('<li>' + inl(ls[i++].replace(/^\s*\d+[.)]\s/, '')) + '</li>'); out.push('<ol>' + q.join('') + '</ol>'); continue; }
+    const p = [inl(ls[i++])]; while (i < ls.length && ls[i].trim() && !start.test(ls[i])) p.push(inl(ls[i++]));
+    out.push('<p>' + p.join('<br>') + '</p>');
+  }
+  return '<div class="md">' + out.join('') + '</div>';
+}
+
+/* ---------- reel plan ---------- */
+function calc(plan) { const sp = plan?.spans || []; let t = 0; const off = []; sp.forEach(s => { off.push(t); t += Math.max(0, fr(s.hasta - s.desde)); }); return { off, total: t, out: (i, x) => off[i] + (x - (sp[i]?.desde || 0)) }; }
+function wordsIn(c, clip, a, b) { return (c.clips?.[clip] || []).filter(w => { const m = (w[0] + w[1]) / 2; return m >= a && m <= b; }); }
+function hl(plan, txt) { const H = new Set((plan.highlight || []).map(x => String(x).toLowerCase())); return txt.split(' ').map(w => { const c = w.replace(/[,.?!:;"«»]/g, '').toLowerCase(), c2 = c.split("'").pop(); return H.has(c) || H.has(c2) ? '<em>' + esc(w) + '</em>' : esc(w); }).join(' '); }
+function spoken(c, s) { const fix = c.plan?.fix || {}; return wordsIn(c, s.clip, s.desde, s.hasta).map(w => fix[w[2]] || w[2]).join(' ').replace(/ (['-])/g, '$1'); }
+function warns(c, s, i) {
+  const out = [], ws = c.clips?.[s.clip];
+  if (!(s.hasta > s.desde)) out.push('El final va antes del inicio.');
+  if (!ws) out.push('No hay transcripción de ' + s.clip + '.');
+  else { const a = ws.find(w => w[0] < s.desde - .1 && w[1] > s.desde + .1), b = ws.find(w => w[0] < s.hasta - .1 && w[1] > s.hasta + .1); if (a) out.push('El inicio corta «' + a[2] + '».'); if (b) out.push('El final corta «' + b[2] + '».'); }
+  (c.plan.cutaways || []).filter(x => x.tramo === i && (x.desde < s.desde - .01 || x.hasta > s.hasta + .01)).forEach(x => out.push('El recurso ' + x.clip + ' se sale del tramo.'));
+  return out;
+}
+function pyCfg(plan) {
+  const q = s => JSON.stringify(String(s ?? '')), nn = s => String(s || '').replace(/\n/g, ' '), L = ['SPANS = ['];
+  (plan.spans || []).forEach((s, i) => L.push(`    (${q(s.clip)}, ${f2(s.desde)}, ${f2(s.hasta)}),  # ${i} ${nn(s.nota)}`));
+  L.push(']', `END_CARD = 0.1  # cierre: ${plan.cierre || 'fundido'}`, '', 'CUTAWAYS = [');
+  (plan.cutaways || []).forEach(c => L.push(`    (${c.tramo}, ${f2(c.desde)}, ${f2(c.hasta)}, ${q(c.clip)}, ${(+c.inicio || 0).toFixed(1)}),  # ${nn(c.nota)}`));
+  L.push(']', '', '# (tramo, desde, hasta, [(estilo, texto), ...], y)', 'TITLES = [');
+  (plan.titles || []).forEach(t => L.push(`    (${t.tramo}, ${f2(t.desde)}, ${f2(t.hasta)}, [${(t.lineas || []).map(l => `(${q(l[0])}, ${q(l[1])})`).join(', ')}], ${+t.y || 300}),`));
+  L.push(']', '', 'HIGHLIGHT = {' + (plan.highlight || []).map(q).join(', ') + '}', 'FIX = {' + Object.entries(plan.fix || {}).map(([a, b]) => q(a) + ': ' + q(b)).join(', ') + '}');
+  return L.join('\n');
+}
+function brief(c) {
+  const plan = c.plan, k = calc(plan), slug = (plan.titulo || c.title || 'reel').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return `Encargo para Claude Code en el repo westlabs-video
+Reel: ${plan.titulo || c.title} (${k.total.toFixed(1)} s, 1080x1920, 30 fps)
+
+1. Los clips originales van en una carpeta (por ejemplo clips/) y las transcripciones .json de Whisper en transcripciones/.
+2. En build.py sustituye SPANS, END_CARD, CUTAWAYS, TITLES, HIGHLIGHT y FIX por la configuración de abajo.
+3. Sustituye el bucle "for span, s_, e_, kind, txt in TITLES:" (con sus ramas hook/caso/eina/formacio) por:
+
+for span, s_, e_, lines, y in TITLES:
+    label(out_t(span, s_), out_t(span, e_), lines, y)
+
+4. Ejecuta: python3 build.py clips transcripciones output/${slug}_v1.mp4
+5. Comprueba que no se corta ninguna palabra y que los títulos no tapan los subtítulos.
+
+${pyCfg(plan)}
+`;
+}
+function reelSummary(c) { if (!c.plan) return ''; return `Reel "${c.plan.titulo || c.title}" (${calc(c.plan).total.toFixed(0)} s):\n` + c.plan.spans.map((s, i) => `${i + 1}. ${s.nota}: «${spoken(c, s)}»`).join('\n') + '\nTítulos en pantalla: ' + (c.plan.titles || []).map(t => t.lineas.map(l => l[1]).join(' ')).join(' | '); }
+function splitPlan(t) { const i = t.lastIndexOf('```json'); if (i < 0) return { body: t.trim(), plan: undefined }; const rest = t.slice(i + 7), k = rest.indexOf('```'), raw = k < 0 ? rest : rest.slice(0, k); let plan = null; try { plan = JSON.parse(raw); if (!Array.isArray(plan.spans)) plan = null; } catch { plan = null; } return { body: (t.slice(0, i) + (k < 0 ? '' : rest.slice(k + 3))).trim(), plan }; }
+function cleanPlan(p) {
+  const n = x => +(+x || 0).toFixed(2);
+  return { titulo: String(p.titulo || ''), cierre: String(p.cierre || 'fundido'), spans: p.spans.filter(s => s && s.clip).map(s => ({ clip: String(s.clip), desde: n(s.desde), hasta: n(s.hasta), nota: String(s.nota || '') })),
+    cutaways: (p.cutaways || []).map(c => ({ tramo: +c.tramo | 0, desde: n(c.desde), hasta: n(c.hasta), clip: String(c.clip || ''), inicio: n(c.inicio), nota: String(c.nota || '') })),
+    titles: (p.titles || []).map(t => ({ tramo: +t.tramo | 0, desde: n(t.desde), hasta: n(t.hasta), lineas: (t.lineas || []).filter(Array.isArray).map(l => [String(l[0]), String(l[1] ?? '')]), y: +t.y || 300 })),
+    highlight: (p.highlight || []).map(String), fix: p.fix && typeof p.fix === 'object' ? p.fix : {} };
+}
+
+/* ---------- material ---------- */
+function clipName(n) { return n.replace(/\.json$/i, '').replace(/\.(srt|vtt|txt)$/i, '').replace(/\.(wav|mp3|m4a|aac|mov|mp4)$/i, ''); }
+function parseWhisper(txt) { const d = JSON.parse(txt), segs = Array.isArray(d) ? d : (d.segments || []), out = []; segs.forEach(sg => { if (Array.isArray(sg.words) && sg.words.length) sg.words.forEach(w => { const t = String(w.w ?? w.word ?? w.text ?? '').trim(); if (t) out.push([+(+(w.s ?? w.start)).toFixed(2), +(+(w.e ?? w.end)).toFixed(2), t]); }); else if (sg.text) out.push([+(+sg.start).toFixed(2), +(+sg.end).toFixed(2), String(sg.text).trim()]); }); if (!out.length || out.some(w => !isFinite(w[0]) || !isFinite(w[1]))) throw new Error('x'); return out; }
+function parseSrt(txt) { const sec = t => { const m = t.trim().replace(',', '.').split(':').map(Number); return m.length === 3 ? m[0] * 3600 + m[1] * 60 + m[2] : m[0] * 60 + m[1]; }, out = []; txt.replace(/\r/g, '').split(/\n\n+/).forEach(b => { const m = b.match(/([\d:.,]+)\s*-->\s*([\d:.,]+)[^\n]*\n([\s\S]+)/); if (m) out.push([+sec(m[1]).toFixed(2), +sec(m[2]).toFixed(2), m[3].replace(/\n/g, ' ').replace(/<[^>]+>/g, '').trim()]); }); if (!out.length) throw new Error('x'); return out; }
+function timed(c) { const L = []; Object.entries(c.clips || {}).forEach(([name, ws]) => { L.push(`CLIP ${name} (aprox. ${ws.length ? ws[ws.length - 1][1].toFixed(1) : 0} s). Cada palabra lleva delante su segundo de inicio; entre corchetes, inicio y final de la línea:`); let line = [], st = 0; const flush = e => { if (line.length) L.push(`[${st.toFixed(2)}-${e.toFixed(2)}] ` + line.join(' ')); line = []; }; ws.forEach((w, k) => { if (!line.length) st = w[0]; line.push(w[0].toFixed(2) + ' ' + w[2]); const nx = ws[k + 1]; if (/[.?!]$/.test(w[2]) || !nx || nx[0] - w[1] > .6 || line.length >= 14) flush(w[1]); }); L.push(''); }); return L.join('\n'); }
+function plain(c) { return Object.entries(c.clips || {}).map(([n, ws]) => `${n}: ${ws.map(w => w[2]).join(' ').replace(/ (['-])/g, '$1')}`).join('\n'); }
+
+/* ---------- storage ---------- */
+const ccol = () => S.db.collection('data/users/' + S.uid);
+const mcol = id => S.db.collection('data/users/' + S.uid + '/cmsgs/' + id);
+let saveT = null;
+function touch(c) { c.updated = Date.now(); if (!c.example) { clearTimeout(saveT); saveT = setTimeout(() => saveChat(c), 500); } }
+async function saveChat(c) { if (!S.live || c.example) return; try { const { id, example, _msgs, ...d } = c; await ccol().doc(id).set(JSON.parse(JSON.stringify(d))); status('ok', 'Guardado'); } catch { status('off', 'No se ha podido guardar'); } }
+async function saveMsg(c, m) { if (!S.live || c.example) return; try { await mcol(c.id).doc(m.id).set(JSON.parse(JSON.stringify(m))); } catch { status('off', 'No se ha podido guardar un mensaje'); } }
+function exampleChat() { return S.ex ? { id: 'ex_igan', example: true, agent: 'video', title: S.ex.title + ' (ejemplo)', updated: 0, clips: S.ex.clips, notes: S.ex.notes, plan: JSON.parse(JSON.stringify(S.ex.plan)) } : null; }
+const exampleMsgs = () => S.ex.msgs.map((m, i) => ({ id: 'ex' + i, ts: i, role: m.role === 'user' ? 'user' : 'asst', text: m.text, hasPlan: m.role !== 'user' }));
+function newChat(agent, fromEx) {
+  const c = { id: uid('c_'), agent, title: 'Chat nuevo', created: Date.now(), updated: Date.now(), clips: {}, notes: '', plan: null };
+  if (fromEx) Object.assign(c, { title: S.ex.title, clips: JSON.parse(JSON.stringify(S.ex.clips)), notes: S.ex.notes, plan: JSON.parse(JSON.stringify(S.ex.plan)) });
+  c._msgs = fromEx ? exampleMsgs().map(m => ({ ...m, id: uid('m_'), ts: Date.now() + m.ts })) : [];
+  S.chats.unshift(c); saveChat(c); c._msgs.forEach(m => saveMsg(c, m)); return c;
+}
+const chatsOf = id => S.chats.filter(c => c.agent === id).sort((a, b) => b.updated - a.updated);
+async function loadMsgs(c) {
+  if (c.example) return exampleMsgs();
+  if (c._msgs) return c._msgs;
+  if (!S.live) return (c._msgs = []);
+  try { const sn = await timeout(mcol(c.id).get(), 10000); c._msgs = sn.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); } catch { status('off', 'No se ha podido cargar el chat'); c._msgs = []; }
+  return c._msgs;
+}
+async function prompt(id) {
+  if (S.prompts[id]) return S.prompts[id];
+  const r = await fetch('agentes/' + id + '.md'); if (!r.ok) throw new Error('No se han podido cargar las instrucciones del agente');
+  return (S.prompts[id] = await r.text());
+}
+
+/* ---------- views ---------- */
+function home() {
+  S.agent = null; S.cur = null; S.planOpen = false; $('#crumb').textContent = ''; document.body.classList.add('hubmode');
+  const orq = A('orq'), ags = S.agents.filter(a => a.kind !== 'orq'), rows = Math.max(1, Math.ceil(ags.length / 2));
+  const recent = S.chats.filter(c => A(c.agent)).sort((a, b) => b.updated - a.updated).slice(0, 5);
+  const node = (a, i) => { const n = chatsOf(a.id).length + (a.id === 'video' && S.ex ? 1 : 0), last = chatsOf(a.id)[0];
+    return `<button class="node ${i % 2 ? 'R' : 'L'} ${a.pending ? 'off' : ''}" style="--ac:${esc(a.color)};--r:${Math.floor(i / 2) + 1}" data-agent="${esc(a.id)}" ${a.pending ? 'aria-disabled="true"' : ''}><span class="nt">${tile(a)}<h2>${esc(a.name)}</h2></span><p>${esc(a.desc)}</p><span class="nf"><span>${GH}${a.repo ? esc(a.repo) + (a.commit ? ' · ' + esc(a.commit) : '') : 'Sin repositorio'}</span><span>${a.pending ? 'Pendiente de conectar' : n + (n === 1 ? ' chat' : ' chats') + (last ? ' · ' + ago(last.updated) : '')}</span></span></button>`; };
+  $('#view').innerHTML = `<div class="hub" style="--stars:${S.stars}"><div class="hubhead"><p class="kick">Westlabs · Marketing</p><h1>Tus agentes de marketing</h1><p>Cuéntale a la bola lo que necesitas y ella lo reparte, o entra directamente en un agente.</p></div>
+  <div class="stage" id="stage" style="--rows:${rows}"><svg class="wires" id="wires" aria-hidden="true"></svg>
+  ${orq ? `<button class="orb" data-agent="orq" aria-label="Abrir el orquestador"><canvas id="orb" width="120" height="120"></canvas><span class="orblab">Orquestador<small>${chatsOf('orq').length ? chatsOf('orq').length + (chatsOf('orq').length === 1 ? ' chat' : ' chats') + ' · ' + ago(chatsOf('orq')[0].updated) : 'Pídeme lo que sea y lo reparto'}</small><span class="go">Hablar con el orquestador</span></span></button>` : ''}
+  ${ags.map(node).join('')}</div>
+  ${recent.length ? `<div class="hubrec"><h3>Chats recientes</h3>${recent.map(c => `<button class="rrow" data-open="${esc(c.id)}">${tile(A(c.agent))}<span>${esc(c.title)}</span><small>${esc(A(c.agent)?.name || '')} · ${ago(c.updated)}</small></button>`).join('')}</div>` : ''}
+  <p class="sync">Sincronizado con GitHub el ${fdate(S.meta.syncedAt)} · ${S.agents.filter(a => a.commit).map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.repo)}</a>`).join(', ')}</p></div>`;
+  if (location.hash !== '#inicio') history.replaceState(null, '', '#inicio');
+  const cv = $('#orb'); if (cv) { orbFrame(cv.getContext('2d'), cv.width, (performance.now() - hubT0) / 1000); }
+  hubRO?.disconnect(); hubRO = new ResizeObserver(() => drawWires()); hubRO.observe($('#stage')); drawWires();
+  if (!hubRAF && !RM.matches) hubRAF = requestAnimationFrame(hubLoop);
+}
+async function openAgent(id, chat) {
+  const a = A(id); if (!a || a.pending) return home();
+  S.agent = a; $('#crumb').textContent = '/ ' + a.name; document.body.classList.remove('hubmode'); hubRO?.disconnect();
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  const list = chatsOf(id), c = chat || list[0] || (id === 'video' ? exampleChat() : null);
+  S.cur = c || null; S.pend = []; S.sel = 0; S.showCfg = false;
+  S.msgs = c ? await loadMsgs(c) : [];
+  S.planOpen = !!(c?.plan) && innerWidth > 1100;
+  renderAgent();
+}
+function sideHtml() {
+  const a = S.agent, list = chatsOf(a.id).concat(a.id === 'video' && S.ex ? [exampleChat()] : []);
+  return `<button class="back" data-go="home">← Todos los agentes</button>
+  <div class="ahead">${tile(a)}<div><b>${esc(a.name)}</b>${a.commit ? `<a class="gh" href="${esc(a.url)}" target="_blank" rel="noopener">${GH}${esc(a.repo)} · ${esc(a.commit)}</a>` : `<span class="gh">${GH}${esc(a.repo || '')}</span>`}</div></div>
+  <button class="newc" data-new="1">+ Nuevo chat</button>
+  <nav class="clist" aria-label="Chats">${list.length ? list.map(c => `<button class="citem" data-chat="${esc(c.id)}" aria-current="${S.cur?.id === c.id}"><span>${esc(c.title)}</span><small>${c.example ? 'Ejemplo' : ago(c.updated)}</small></button>`).join('') : '<p class="note" style="padding:8px 10px">Aún no hay chats.</p>'}</nav>
+  <button class="instr" data-instr="1">${a.kind === 'orq' ? 'Ver instrucciones del orquestador' : `Ver instrucciones del agente (${esc(a.commit)}, ${fdate(a.commitDate)})`}</button>`;
+}
+function renderAgent() {
+  const a = S.agent, c = S.cur, vid = a.kind === 'video';
+  $('#view').innerHTML = `<div class="agentv ${vid && S.planOpen ? 'withplan' : ''}" id="av">
+  <aside class="side" id="side">${sideHtml()}</aside>
+  <section class="chat" id="chat">
+    <div class="chead"><button class="ghost" id="drawerBtn" data-drawer="1">Chats</button><input id="ctitle" aria-label="Título del chat" value="${esc(c?.title || 'Chat nuevo')}" ${!c || c.example ? 'readonly' : ''}>${vid ? `<button class="ghost" data-plan="1">${S.planOpen ? 'Ocultar plano' : 'Plano y material'}</button>` : ''}${c && !c.example ? '<button class="ghost" id="delBtn">Borrar</button>' : ''}</div>
+    <div class="msgs" id="msgs"></div>
+    <div class="composer"><div class="cbox"><div class="pend" id="pend"></div><div class="row"><button class="icon" data-attach="1" title="Adjuntar archivos" aria-label="Adjuntar archivos">${I_CLIP}</button><textarea id="inp" rows="1" placeholder="Pídele algo a ${esc(a.name)}…"></textarea><button class="icon" id="send" aria-label="Enviar">${I_SEND}</button></div></div><p class="hint" id="hint">Adjunta transcripciones (.json de Whisper, .srt), documentos o imágenes. Intro envía, Mayús+Intro hace salto de línea.</p></div>
+  </section>
+  ${vid && S.planOpen ? '<section class="plan" id="plan"></section>' : ''}</div>`;
+  renderMsgs(); renderPend(); if (vid && S.planOpen) renderPlan(); setBusy(S.busy);
+  const t = $('#ctitle'); t.addEventListener('change', () => { if (S.cur && !S.cur.example) { S.cur.title = t.value.trim() || 'Sin título'; touch(S.cur); $('#side').innerHTML = sideHtml(); } });
+  const inp = $('#inp'); inp.addEventListener('input', autosize); inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!S.busy) send(); } });
+  const ch = $('#chat'); ch.addEventListener('dragover', e => { e.preventDefault(); ch.classList.add('drop'); }); ch.addEventListener('dragleave', e => { if (!ch.contains(e.relatedTarget)) ch.classList.remove('drop'); }); ch.addEventListener('drop', e => { e.preventDefault(); ch.classList.remove('drop'); addFiles([...e.dataTransfer.files]); });
+}
+function msgHtml(m, i) {
+  if (m.role === 'user') return `<div class="m user"><div class="bub">${md(m.text)}</div>${(m.files || []).length ? '<div class="files">' + m.files.map(f => `<span class="chip">${esc(f)}</span>`).join('') + '</div>' : ''}</div>`;
+  const others = S.agents.filter(x => !x.pending && x.id !== S.agent.id && x.kind !== 'orq');
+  const E = S.agent.kind === 'orq' ? encs(m.text) : null;
+  return `<div class="m asst">${tile(S.agent)}<div>${E ? md(E.body) + E.list.map((e, k) => encHtml(e, k, i)).join('') + (E.post ? '<div style="margin-top:12px">' + md(E.post) + '</div>' : '') : md(m.text)}${m.planNote === 'bad' ? '<div class="planchip bad">El plan no se ha podido leer: pídele que lo repita.</div>' : m.hasPlan ? `<div class="planchip">Plano del montaje actualizado</div>` : ''}${m.err ? '<p class="note">Se ha cortado antes de terminar.</p>' : ''}<div class="acts"><button data-copy="${i}">Copiar</button>${m.hasPlan ? '<button data-plan="1">Ver plano</button>' : ''}<select data-fwd="${i}" aria-label="Enviar a otro agente"><option value="">Enviar a…</option>${others.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></div></div></div>`;
+}
+function renderMsgs() {
+  const a = S.agent, box = $('#msgs'); if (!box) return;
+  let h = S.cur?.example ? '<p class="note" style="text-align:center">Ejemplo con el material real del reel de Igan. Si escribes aquí, se guarda una copia como chat tuyo.</p>' : '';
+  if (!S.msgs.length) h += `<div class="empty">${tile(a)}<h2>${esc(a.name)}</h2><p>${esc(a.desc)}</p><div class="sugg">${(a.sugg || []).map(s => `<button data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+  h += S.msgs.map(msgHtml).join('') + '<div id="live"></div>';
+  box.innerHTML = h; box.scrollTop = 1e9;
+}
+function renderPend() { const p = $('#pend'); if (p) p.innerHTML = S.pend.map((f, i) => `<span class="chip">${esc(f.label)}<button data-rm="${i}" aria-label="Quitar">×</button></span>`).join(''); }
+function setBusy(on) { const b = $('#send'); if (!b) return; b.innerHTML = on ? I_STOP : I_SEND; b.setAttribute('aria-label', on ? 'Parar' : 'Enviar'); }
+function autosize() { const t = $('#inp'); if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight + 2) + 'px'; }
+function renderPlan() {
+  const el = $('#plan'); if (!el) return; const c = S.cur;
+  let h = `<div class="ptabs" role="tablist"><button role="tab" data-ptab="plan" aria-selected="${S.ptab === 'plan'}">Plano</button><button role="tab" data-ptab="mat" aria-selected="${S.ptab === 'mat'}">Material</button><button class="x" data-plan="1" aria-label="Cerrar">×</button></div>`;
+  if (!c) h += '<div class="sec"><p class="note">Empieza un chat para ver aquí el plano.</p></div>';
+  else if (S.ptab === 'mat') { const ks = Object.keys(c.clips || {}); h += `<div class="sec"><h3>Transcripciones</h3><div class="clips">${ks.length ? ks.map(k => `<div class="clip"><b>${esc(k)}</b><span>${c.clips[k].length} fragmentos · ${c.clips[k].length ? c.clips[k][c.clips[k].length - 1][1].toFixed(0) : 0} s</span>${c.example ? '' : `<button data-rmclip="${esc(k)}">Quitar</button>`}</div>`).join('') : '<p class="note">Adjúntalas desde el chat (.json de Whisper o .srt).</p>'}</div><label class="lbl" for="notes">Recursos (b-roll): qué se ve en cada clip</label><textarea id="notes" ${c.example ? 'readonly' : ''} placeholder="IMG_3842: entrada a la empresa">${esc(c.notes || '')}</textarea></div>`; }
+  else if (!c.plan?.spans?.length) h += '<div class="sec"><h2>Plano del montaje</h2><p class="note">Cuando el agente proponga un montaje, aquí verás los tramos de voz, los recursos y los títulos.</p></div>';
+  else {
+    const plan = c.plan, k = calc(plan), T = k.total || 1, sp = plan.spans, sel = Math.min(S.sel, sp.length - 1), s = sp[sel], cu = [...new Set(sp.map(x => x.clip))], col = n => CLIPC[cu.indexOf(n) % CLIPC.length], pct = x => (Math.max(0, Math.min(1, x / T)) * 100).toFixed(2) + '%';
+    const tt = (plan.titles || []).find(x => x.tramo === sel), br = (plan.cutaways || []).find(x => x.tramo === sel), said = spoken(c, s), w = warns(c, s, sel);
+    const step = T > 40 ? 10 : 5; let ax = ''; for (let t = 0; t <= T + .01; t += step) ax += `<span style="left:${pct(t)}">${t}s</span>`;
+    h += `<div class="sec"><h2>${esc(plan.titulo || c.title)}</h2><p class="meta">${k.total.toFixed(1)} s · ${sp.length} tramos · ${(plan.cutaways || []).length} recursos · ${(plan.titles || []).length} títulos</p>
+    <div class="stage"><div class="phone ${br && !tt ? 'broll' : ''}"><span class="ptag">${esc(s.clip)}</span>${tt ? `<div class="ttl" style="top:${((+tt.y || 300) / 1920 * 100).toFixed(1)}%"><i></i>${(tt.lineas || []).map(l => `<div class="${['Light', 'Bold', 'Bold2'].includes(l[0]) ? l[0] : 'Light'}">${esc(l[1])}</div>`).join('')}</div>` : ''}<div class="sub">${hl(plan, said.split(' ').slice(0, 3).join(' '))}</div></div>
+    <div><h3>Tramo ${sel + 1}: ${esc(s.nota || s.clip)}</h3><p class="meta">${esc(s.clip)} · ${f2(s.desde)}–${f2(s.hasta)} s · sale en ${k.off[sel].toFixed(1)} s</p><p class="said">${said ? '«' + hl(plan, said) + '»' : '<span class="note">Sin transcripción de este clip.</span>'}</p>${br ? `<p class="meta">Recurso: ${esc(br.clip)} · ${esc(br.nota)}</p>` : ''}${w.map(x => `<p class="warn">${esc(x)}</p>`).join('')}</div></div>
+    <div class="tl"><span class="lab">Voz</span><div class="lane">${sp.map((x, i) => `<div class="blk v" role="button" tabindex="0" data-sel="${i}" aria-pressed="${i === sel}" style="left:${pct(k.off[i])};width:${pct(fr(x.hasta - x.desde))};background:${col(x.clip)}" title="${esc(x.nota)}">${i + 1}</div>`).join('')}</div><span class="lab">Recursos</span><div class="lane">${(plan.cutaways || []).filter(x => sp[x.tramo]).map(x => `<div class="blk b" style="left:${pct(k.out(x.tramo, x.desde))};width:${pct(x.hasta - x.desde)}" title="${esc(x.clip + ' · ' + x.nota)}"></div>`).join('')}</div><span class="lab">Títulos</span><div class="lane">${(plan.titles || []).filter(x => sp[x.tramo]).map(x => `<div class="blk t" style="left:${pct(k.out(x.tramo, x.desde))};width:${pct(x.hasta - x.desde)}"></div>`).join('')}</div><span></span><div class="axis">${ax}</div></div>
+    <div class="btns"><button class="btn" data-brief="1">Copiar encargo para Claude Code</button><button class="btn alt" data-cfg="1">${S.showCfg ? 'Ocultar' : 'Ver'} configuración</button></div><p class="meta" id="copyMsg"></p>${S.showCfg ? `<pre class="cfg" id="cfg">${esc(brief(c))}</pre>` : ''}</div>
+    <div class="sec">${sp.map((x, i) => { const ww = warns(c, x, i); return `<div class="tr" data-sel="${i}"><span class="n">${i + 1}</span><div><div class="top"><b>${esc(x.nota || x.clip)}</b><span>${esc(x.clip)} · ${f2(x.desde)}–${f2(x.hasta)}</span></div><p>${hl(plan, spoken(c, x)) || '<span class="note">Sin transcripción</span>'}</p>${ww.length ? `<p class="warn">${esc(ww.join(' '))}</p>` : ''}</div></div>`; }).join('')}</div>`;
+  }
+  el.innerHTML = h;
+}
+
+/* ---------- encargos del orquestador ---------- */
+function encs(t) {
+  const list = [], re = /```\s*encargo[\s:]+([a-z0-9_-]+)[^\n]*\n([\s\S]*?)(```|$)/gi;
+  let pre = '', post = '', last = 0; const src = String(t || ''); let m;
+  while ((m = re.exec(src))) { (list.length ? null : (pre = src.slice(0, m.index))); if (list.length) pre += '\n' + src.slice(last, m.index); list.push({ id: m[1].toLowerCase(), text: m[2].trim() }); last = m.index + m[0].length; }
+  post = list.length ? src.slice(last) : ''; if (!list.length) pre = src;
+  return { body: pre.trim(), post: post.trim(), list };
+}
+function encHtml(e, k, i) {
+  const a = A(e.id), ok = a && !a.pending && a.kind !== 'orq';
+  return `<div class="enc" style="--ac:${esc(a?.color || '#888')}"><div class="ench">${tile(a || { name: e.id })}<b>Para ${esc(a?.name || e.id)}</b><span>Paso ${k + 1}</span></div>${md(e.text)}${ok ? `<button class="go" data-enc="${i}:${k}">Abrir en ${esc(a.name)} →</button>` : `<p class="note">${a ? 'Este agente está pendiente de conectar.' : 'No hay ningún agente con este nombre.'}</p>`}</div>`;
+}
+async function openEnc(i, k) {
+  const m = S.msgs[i], src = S.cur, e = m && encs(m.text).list[k]; if (!e || !A(e.id)) return;
+  const docs = S.msgs.filter(x => x.ctx).map(x => x.ctx).join('\n\n').slice(0, 40000), clips = src?.clips && Object.keys(src.clips).length ? JSON.parse(JSON.stringify(src.clips)) : null, notes = src?.notes || '';
+  await openAgent(e.id, null);
+  if (clips || notes) { const c = newChat(e.id); c.clips = clips || {}; c.notes = notes; c.title = e.text.split('\n')[0].slice(0, 52); touch(c); S.cur = c; S.msgs = c._msgs; }
+  else { S.cur = null; S.msgs = []; }
+  S.planOpen = false; S.pend = [];
+  if (docs) S.pend.push({ kind: 'txt', name: 'Material del orquestador.md', label: 'Material del orquestador', text: docs });
+  if (clips) S.pend.push({ kind: 'clip', name: 'transcripciones', label: Object.keys(clips).length + (Object.keys(clips).length === 1 ? ' transcripción' : ' transcripciones') + ' del orquestador' });
+  renderAgent(); const inp = $('#inp'); inp.value = e.text; autosize(); inp.focus();
+}
+
+/* ---------- sending ---------- */
+async function ensureChat() {
+  if (S.cur && !S.cur.example) return S.cur;
+  const fromEx = !!S.cur?.example, c = newChat(S.agent.id, fromEx);
+  S.cur = c; S.msgs = c._msgs; return c;
+}
+function errMsg(e) { return e?.code === 'not_granted' ? 'No has dado permiso a esta página para usar Claude.' : e?.code === 'rate_limited' ? 'Muchas peticiones seguidas: espera un minuto y vuelve a enviar.' : e?.name === 'AbortError' || e?.code === 'aborted' ? 'Has parado la respuesta.' : 'No ha llegado la respuesta: ' + (e?.message || 'error desconocido'); }
+async function send(txt) {
+  const text = (txt ?? $('#inp')?.value ?? '').trim();
+  if (S.busy || (!text && !S.pend.length)) return;
+  if (!S.sample) { $('#hint').innerHTML = '<span class="err">Esta vista no puede hablar con Claude: ábrela en claude.ai con tu cuenta.</span>'; return; }
+  const a = S.agent, c = await ensureChat();
+  const imgs = S.pend.filter(f => f.kind === 'img').map(f => f.blob), txts = S.pend.filter(f => f.kind === 'txt');
+  const um = { id: uid('m_'), role: 'user', text: text || 'Te adjunto material.', files: S.pend.map(f => f.label), ts: Date.now() };
+  if (txts.length) um.ctx = txts.map(f => `ARCHIVO ${f.name}:\n${f.text}`).join('\n\n').slice(0, 40000);
+  S.msgs.push(um); saveMsg(c, um); S.pend = [];
+  if (c.title === 'Chat nuevo' && text) c.title = text.slice(0, 52) + (text.length > 52 ? '…' : '');
+  touch(c); S.busy = true; S.ctrl = new AbortController(); renderAgent(); $('#inp').value = '';
+  $('#live').innerHTML = `<div class="m asst">${tile(a)}<div id="liveBody"><span class="typing"></span></div></div>`; $('#msgs').scrollTop = 1e9;
+  let res = null, err = null;
+  try {
+    const sys = await prompt(a.id);
+    const docs = S.msgs.filter(m => m.ctx).map(m => m.ctx).join('\n\n').slice(-40000);
+    const mat = a.kind === 'video'
+      ? `=== TRANSCRIPCIONES ===\n${timed(c) || '(ninguna)'}\n=== RECURSOS (b-roll) SEGÚN ALBA ===\n${c.notes || '(sin notas)'}\n=== PLAN ACTUAL ===\n${c.plan ? JSON.stringify(c.plan) : '(todavía no hay plan)'}`
+      : `${Object.keys(c.clips || {}).length ? '=== TRANSCRIPCIONES ===\n' + plain(c) + '\n' : ''}${c.notes ? '=== NOTAS ===\n' + c.notes + '\n' : ''}`;
+    const hist = S.msgs.slice(0, -1).slice(-14).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text || '' }));
+    while (hist.length && hist[0].role !== 'user') hist.shift();
+    const merged = []; hist.forEach(m => { const l = merged[merged.length - 1]; if (l && l.role === m.role) l.content += '\n\n' + m.content; else merged.push({ ...m }); });
+    if (merged.length && merged[merged.length - 1].role === 'user') merged.push({ role: 'assistant', content: '(sin respuesta)' });
+    const last = `${sys}\n\n${mat}${docs ? '\n=== DOCUMENTOS ADJUNTOS EN ESTE CHAT ===\n' + docs : ''}\n\n=== MENSAJE DE ALBA ===\n${um.text}${imgs.length ? `\n(Adjunta ${imgs.length} imagen/es.)` : ''}`;
+    const opts = { modelTier: 'complex', cache: false, signal: S.ctrl.signal, onText: ({ text: t }) => { const el = $('#liveBody'); if (!el) return; const i = a.kind === 'video' ? t.indexOf('```json') : -1; el.innerHTML = md(i < 0 ? t : t.slice(0, i)) + '<span class="typing"></span>' + (i < 0 ? '' : '<div class="planchip">Preparando el plano…</div>'); $('#msgs').scrollTop = 1e9; } };
+    if (imgs.length && S.imgs) opts.images = imgs;
+    res = await S.sample([...merged, { role: 'user', content: last }], opts);
+  } catch (e) { err = e; }
+  S.busy = false;
+  const raw = res?.text ?? err?.text ?? '';
+  if (raw) {
+    const am = { id: uid('m_'), role: 'asst', text: raw.trim(), ts: Date.now() };
+    if (a.kind === 'video') { const { body, plan } = splitPlan(raw); am.text = body || 'He actualizado el plano.'; if (plan) { c.plan = cleanPlan(plan); am.hasPlan = true; S.sel = 0; if (innerWidth > 1100) S.planOpen = true; } else if (plan === null) am.planNote = 'bad'; }
+    if (err) am.err = true;
+    S.msgs.push(am); saveMsg(c, am); touch(c);
+  }
+  renderAgent();
+  if (err && !raw) { $('#msgs').insertAdjacentHTML('beforeend', `<p class="err">${esc(errMsg(err))}</p>`); $('#msgs').scrollTop = 1e9; }
+}
+
+/* ---------- attachments ---------- */
+async function addFiles(list) {
+  for (const f of list) {
+    const n = f.name;
+    if (/^(video|audio)\//.test(f.type)) { note(`${n}: los vídeos y audios no se suben aquí. Adjunta su transcripción.`); continue; }
+    if (f.type.startsWith('image/')) { if (!S.imgs) { note('Esta vista no puede enviar imágenes a Claude.'); continue; } if (f.size > 5e6) { note(`${n} pesa más de 5 MB.`); continue; } S.pend.push({ kind: 'img', name: n, label: n, blob: f }); continue; }
+    if (f.size > 2e6) { note(`${n} es demasiado grande.`); continue; }
+    const txt = await f.text();
+    try {
+      let ws = null, lab = '';
+      if (/\.json$/i.test(n)) { ws = parseWhisper(txt); lab = ' · transcripción'; } else if (/\.(srt|vtt)$/i.test(n)) { ws = parseSrt(txt); lab = ' · subtítulos'; }
+      if (ws) { const c = await ensureChat(); c.clips = c.clips || {}; c.clips[clipName(n)] = ws; S.pend.push({ kind: 'clip', name: n, label: clipName(n) + lab }); touch(c); continue; }
+    } catch { /* no es una transcripción: va como texto */ }
+    S.pend.push({ kind: 'txt', name: n, label: n, text: txt.slice(0, 40000) });
+  }
+  const keep = $('#inp')?.value || ''; renderAgent(); $('#inp').value = keep; autosize();
+}
+function note(t) { const h = $('#hint'); if (!h) return; h.innerHTML = `<span class="err">${esc(t)}</span>`; setTimeout(() => { if ($('#hint')) $('#hint').textContent = 'Adjunta transcripciones (.json de Whisper, .srt), documentos o imágenes. Intro envía, Mayús+Intro hace salto de línea.'; }, 6000); }
+async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } }
+async function forward(i, to) {
+  const m = S.msgs[i], from = S.agent, c = S.cur; if (!m || !A(to)) return;
+  let body = m.text; if (m.hasPlan && c?.plan) body += '\n\n' + reelSummary(c);
+  await openAgent(to, null);
+  S.cur = null; S.msgs = []; S.planOpen = false; renderAgent();
+  S.pend.push({ kind: 'txt', name: `Resultado de ${from.name}.md`, label: `Resultado de ${from.name}`, text: body.slice(0, 40000) });
+  renderPend(); $('#inp').focus();
+}
+
+/* ---------- events ---------- */
+$('#view').addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-sel]'); if (!t) return;
+  const d = t.dataset;
+  if (d.agent) return openAgent(d.agent);
+  if (d.enc) { const [i, k] = d.enc.split(':').map(Number); return openEnc(i, k); }
+  if (d.open) { const c = S.chats.find(x => x.id === d.open); if (c) openAgent(c.agent, c); return; }
+  if (d.go === 'home') return home();
+  if (d.new) { if (S.busy) return; S.cur = null; S.msgs = []; S.pend = []; renderAgent(); $('#inp').focus(); return; }
+  if (d.chat) { if (S.busy) return; const c = d.chat === 'ex_igan' ? exampleChat() : S.chats.find(x => x.id === d.chat); if (c) { S.cur = c; S.msgs = await loadMsgs(c); S.sel = 0; S.pend = []; S.planOpen = !!c.plan && innerWidth > 1100; renderAgent(); } return; }
+  if (d.drawer) { $('#side').classList.toggle('open'); return; }
+  if (d.instr) { $('#ovTitle').textContent = S.agent.commit ? `${S.agent.name} · instrucciones de ${S.agent.repo} (${S.agent.commit})` : `${S.agent.name} · instrucciones`; $('#ovBody').textContent = 'Cargando…'; $('#ov').hidden = false; try { $('#ovBody').textContent = await prompt(S.agent.id); } catch (er) { $('#ovBody').textContent = er.message; } $('#ovClose').focus(); return; }
+  if (d.attach) { $('#file').click(); return; }
+  if (t.id === 'send') { S.busy ? S.ctrl?.abort() : send(); return; }
+  if (d.s) { $('#inp').value = d.s; autosize(); $('#inp').focus(); return; }
+  if (d.rm != null) { S.pend.splice(+d.rm, 1); renderPend(); return; }
+  if (d.copy != null) { const ok = await copy(S.msgs[+d.copy]?.text || ''); t.textContent = ok ? 'Copiado' : 'No se pudo copiar'; setTimeout(() => { t.textContent = 'Copiar'; }, 2000); return; }
+  if (d.plan) { S.planOpen = !S.planOpen; renderAgent(); return; }
+  if (d.ptab) { S.ptab = d.ptab; renderPlan(); return; }
+  if (d.sel != null) { S.sel = +d.sel; renderPlan(); return; }
+  if (d.cfg) { S.showCfg = !S.showCfg; renderPlan(); return; }
+  if (d.brief) { const ok = await copy(brief(S.cur)); if (!ok) { S.showCfg = true; renderPlan(); } $('#copyMsg').textContent = ok ? 'Copiado. Pégalo en una sesión de Claude Code con el repo westlabs-video.' : 'No he podido copiar: selecciona el texto de abajo.'; return; }
+  if (d.rmclip) { if (S.cur && !S.cur.example) { delete S.cur.clips[d.rmclip]; touch(S.cur); renderPlan(); } return; }
+  if (t.id === 'delBtn') {
+    if (!t.dataset.arm) { t.dataset.arm = 1; t.textContent = '¿Borrar este chat?'; t.classList.add('danger'); setTimeout(() => { if (t.isConnected) { delete t.dataset.arm; t.textContent = 'Borrar'; t.classList.remove('danger'); } }, 4000); return; }
+    const c = S.cur; S.chats = S.chats.filter(x => x !== c);
+    if (S.live) { try { for (const m of c._msgs || []) await mcol(c.id).doc(m.id).delete(); await ccol().doc(c.id).delete(); status('ok', 'Chat borrado'); } catch { status('off', 'No se ha podido borrar del todo'); } }
+    openAgent(S.agent.id);
+  }
+});
+$('#view').addEventListener('change', e => {
+  if (e.target.dataset.fwd != null && e.target.value) forward(+e.target.dataset.fwd, e.target.value);
+  if (e.target.id === 'notes' && S.cur && !S.cur.example) { S.cur.notes = e.target.value; touch(S.cur); }
+});
+$('#view').addEventListener('keydown', e => { const s = e.target.closest('.blk.v'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); S.sel = +s.dataset.sel; renderPlan(); } });
+$('#file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+$('#home').onclick = () => { if (!S.busy && S.meta) home(); };
+$('#home').onkeydown = e => { if (e.key === 'Enter') $('#home').click(); };
+$('#ovClose').onclick = () => { $('#ov').hidden = true; };
+$('#ov').onclick = e => { if (e.target.id === 'ov') $('#ov').hidden = true; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').hidden = true; });
+addEventListener('hashchange', () => { if (!S.meta || S.busy) return; const h = location.hash.slice(1); if (A(h)) { if (S.agent?.id !== h) openAgent(h); } else if (S.agent) home(); });
+
+/* ---------- desktop app ---------- */
+function drawIcon() {
+  const o = document.createElement('canvas'); o.width = o.height = 120; orbFrame(o.getContext('2d'), 120, 2.2);
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const g = x.createRadialGradient(128, 128, 10, 128, 128, 170); g.addColorStop(0, '#163a7e'); g.addColorStop(1, '#07102a');
+  x.fillStyle = g; x.beginPath(); x.roundRect(8, 8, 240, 240, 56); x.fill();
+  x.save(); x.beginPath(); x.roundRect(8, 8, 240, 240, 56); x.clip(); x.imageSmoothingEnabled = false; x.drawImage(o, 8, 8, 240, 240); x.restore();
+  return c.toDataURL('image/png');
+}
+async function desktopSetup() {
+  const d = await use('desktop');
+  if (d?.window) { d.app?.dock?.setIcon(drawIcon()).catch(() => {}); d.window.setOptions({ width: 1280, height: 840, minWidth: 380, minHeight: 560 }).catch(() => {}); return; }
+}
+desktopSetup();
+
+/* ---------- boot ---------- */
+(async () => {
+  try {
+    const [m, ex] = await Promise.all([fetch('agentes.json').then(r => { if (!r.ok) throw new Error(); return r.json(); }), fetch('ejemplos/igan.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
+    S.meta = m; S.agents = m.agents.map(a => ({ ...a, sugg: a.sugg || [] })); S.ex = ex; S.stars = starfield();
+  } catch { $('#view').innerHTML = '<div class="loading">No se han podido cargar los agentes. Recarga la página.</div>'; return; }
+  const h = location.hash.slice(1); A(h) && !A(h).pending ? openAgent(h) : home();
+  const [db, user, sample] = await Promise.all([use('db'), use('user'), use('sample')]);
+  S.sample = sample;
+  if (sample) { try { S.imgs = !!(await sample.limits())?.images; } catch { S.imgs = false; } }
+  if (db && user) {
+    try {
+      S.db = db; S.uid = await user.id();
+      const sn = await timeout(ccol().get(), 10000);
+      S.chats = sn.docs.filter(d => d.id.startsWith('c_')).map(d => ({ id: d.id, ...d.data() })).map(c => ({ ...c, clips: c.clips || {}, notes: c.notes || '' }));
+      S.live = true; status('ok', 'Tus chats se guardan en tu cuenta');
+      if (!S.busy) { if (S.agent) { if (!S.cur || S.cur.example) openAgent(S.agent.id); else $('#side') && ($('#side').innerHTML = sideHtml()); } else home(); }
+    } catch { status('off', 'No se han podido cargar tus chats'); }
+  } else status('off', 'Esta vista no guarda los chats');
+})();
+}
+</script>
+</body>
+</html>

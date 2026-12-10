@@ -1,0 +1,4 @@
+repos/
+__pycache__/
+# material de clientes: solo en el artefacto, nunca en este repo público
+site/ejemplos/

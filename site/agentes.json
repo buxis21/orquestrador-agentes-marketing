@@ -1,0 +1,99 @@
+{
+ "owner": "buxis21",
+ "syncedAt": "2026-12-10T16:16:29+00:00",
+ "agents": [
+  {
+   "id": "orq",
+   "name": "Orquestador",
+   "repo": "orquestador-agentes-marketing",
+   "url": "https://github.com/buxis21/orquestador-agentes-marketing",
+   "color": "#3aa7d6",
+   "kind": "orq",
+   "pending": false,
+   "chars": 7552,
+   "desc": "Cuéntale lo que necesitas: decide qué agentes lo hacen, en qué orden, y les prepara el encargo.",
+   "sugg": [
+    "Quiero lanzar la formación de Claude en enero",
+    "Tengo las transcripciones de un caso de éxito: sácale todo el partido",
+    "Campaña de FUNDAE para diciembre"
+   ]
+  },
+  {
+   "id": "video",
+   "name": "Vídeo",
+   "repo": "westlabs-video",
+   "color": "#2b8fc7",
+   "kind": "video",
+   "desc": "Monta reels de casos de éxito a partir de las transcripciones de los clips.",
+   "sugg": [
+    "Monta un reel de 60 s con estas transcripciones",
+    "Dame 3 ganchos posibles",
+    "Versión de 25 s para anuncio"
+   ],
+   "pending": false,
+   "url": "https://github.com/buxis21/westlabs-video",
+   "commit": "b291ce4",
+   "commitDate": "2026-12-04T19:02:01+00:00",
+   "commitMsg": "Reel v4: cierre con fundido suave después de la última frase",
+   "files": [],
+   "chars": 3529
+  },
+  {
+   "id": "publi",
+   "name": "Publicidad",
+   "repo": "publi-westlabs",
+   "color": "#e07a3f",
+   "kind": "text",
+   "desc": "Guiones de TikTok y Reels, textos para publicar y anuncios de Meta.",
+   "sugg": [
+    "Guion de TikTok sobre el crédito FUNDAE",
+    "Copies para el reel de un caso de éxito",
+    "3 ganchos para un vídeo de oferta"
+   ],
+   "pending": false,
+   "url": "https://github.com/buxis21/publi-westlabs",
+   "commit": "4fa5a1d",
+   "commitDate": "2026-12-09T17:01:00+00:00",
+   "commitMsg": "Añade los copies de publicación y anuncio de los tres vídeos",
+   "files": [
+    "guiones/copies-publicaciones.md",
+    "guiones/tiktok-credito-fundae.md",
+    "guiones/tiktok-formacion-ia-equipos.md",
+    "guiones/tiktok-normativa-ia-fundae.md"
+   ],
+   "chars": 17512
+  },
+  {
+   "id": "newsletter",
+   "name": "Newsletter",
+   "repo": "newsletter",
+   "color": "#7b5cd6",
+   "kind": "text",
+   "desc": "Correos de anuncio y newsletter de Westlabs AI School para vender formaciones.",
+   "sugg": [
+    "Correo de venta de la formación de Claude",
+    "Newsletter de enero para clientes"
+   ],
+   "pending": false,
+   "url": "https://github.com/buxis21/newsletter",
+   "commit": "3412a3a",
+   "commitDate": "2026-11-26T18:03:55+00:00",
+   "commitMsg": "Comprobación de imágenes en los borradores de Gmail y aviso de no enviar desde el editor",
+   "files": [
+    "CLAUDE.md",
+    "plantillas/venta-formacion/README.md"
+   ],
+   "chars": 12306
+  },
+  {
+   "id": "portadas",
+   "name": "Portadas de Instagram",
+   "repo": null,
+   "color": "#c9477f",
+   "kind": "text",
+   "desc": "Portadas para Instagram con el estilo de Westlabs. Pendiente de conectar.",
+   "sugg": [],
+   "pending": true
+  }
+ ]
+}
