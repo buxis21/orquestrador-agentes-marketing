@@ -270,6 +270,9 @@ const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 const A = id => S.agents.find(a => a.id === id);
 const tile = (a, cls = '') => a?.kind === 'orq' ? `<span class="tile orbt ${cls}" aria-hidden="true"></span>` : `<span class="tile ${cls}" style="--ac:${esc(a?.color || '#888')}">${PIX[a?.id] ? pix(a.id, cls === 'big' ? 26 : 20) : esc((a?.name || '?')[0])}</span>`;
 function ago(ts) { if (!ts) return ''; const d = (Date.now() - ts) / 6e4; if (d < 1) return 'ahora'; if (d < 60) return 'hace ' + Math.round(d) + ' min'; if (d < 1440) return 'hace ' + Math.round(d / 60) + ' h'; return new Date(ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); }
+const srcOf = a => a?.repo || (a?.skill ? 'skill ' + a.skill : '');
+const SK = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1.5l1.9 4 4.3.5-3.2 2.9.9 4.3L8 11l-3.9 2.2.9-4.3L1.8 6l4.3-.5z"/></svg>';
+const icoOf = a => a?.repo ? GH : a?.skill ? SK : GH;
 const fdate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); };
 function status(cls, t) { const s = $('#status'); s.className = 'status ' + cls; s.innerHTML = '<b></b>' + esc(t); }
 
@@ -467,13 +470,13 @@ function home() {
   const orq = A('orq'), ags = S.agents.filter(a => a.kind !== 'orq'), rows = Math.max(1, Math.ceil(ags.length / 2));
   const recent = S.chats.filter(c => A(c.agent)).sort((a, b) => b.updated - a.updated).slice(0, 5);
   const node = (a, i) => { const n = chatsOf(a.id).length + (a.id === 'video' && S.ex ? 1 : 0), last = chatsOf(a.id)[0];
-    return `<button class="node ${i % 2 ? 'R' : 'L'} ${a.pending ? 'off' : ''}" style="--ac:${esc(a.color)};--r:${Math.floor(i / 2) + 1}" data-agent="${esc(a.id)}" ${a.pending ? 'aria-disabled="true"' : ''}><span class="nt">${tile(a)}<h2>${esc(a.name)}</h2></span><p>${esc(a.desc)}</p><span class="nf"><span>${GH}${a.repo ? esc(a.repo) + (a.commit ? ' · ' + esc(a.commit) : '') : 'Sin repositorio'}</span><span>${a.pending ? 'Pendiente de conectar' : n + (n === 1 ? ' chat' : ' chats') + (last ? ' · ' + ago(last.updated) : '')}</span></span></button>`; };
+    return `<button class="node ${i % 2 ? 'R' : 'L'} ${a.pending ? 'off' : ''}" style="--ac:${esc(a.color)};--r:${Math.floor(i / 2) + 1}" data-agent="${esc(a.id)}" ${a.pending ? 'aria-disabled="true"' : ''}><span class="nt">${tile(a)}<h2>${esc(a.name)}</h2></span><p>${esc(a.desc)}</p><span class="nf"><span>${icoOf(a)}${srcOf(a) ? esc(srcOf(a)) + (a.repo && a.commit ? ' · ' + esc(a.commit) : '') : 'Sin repositorio'}</span><span>${a.pending ? 'Pendiente de conectar' : n + (n === 1 ? ' chat' : ' chats') + (last ? ' · ' + ago(last.updated) : '')}</span></span></button>`; };
   $('#view').innerHTML = `<div class="hub" style="--stars:${S.stars}"><div class="hubhead"><p class="kick">Westlabs · Marketing</p><h1>Tus agentes de marketing</h1><p>Cuéntale a la bola lo que necesitas y ella lo reparte, o entra directamente en un agente.</p></div>
   <div class="stage" id="stage" style="--rows:${rows}"><svg class="wires" id="wires" aria-hidden="true"></svg>
   ${orq ? `<button class="orb" data-agent="orq" aria-label="Abrir el orquestador"><canvas id="orb" width="120" height="120"></canvas><span class="orblab">Orquestador<small>${chatsOf('orq').length ? chatsOf('orq').length + (chatsOf('orq').length === 1 ? ' chat' : ' chats') + ' · ' + ago(chatsOf('orq')[0].updated) : 'Pídeme lo que sea y lo reparto'}</small><span class="go">Hablar con el orquestador</span></span></button>` : ''}
   ${ags.map(node).join('')}</div>
   ${recent.length ? `<div class="hubrec"><h3>Chats recientes</h3>${recent.map(c => `<button class="rrow" data-open="${esc(c.id)}">${tile(A(c.agent))}<span>${esc(c.title)}</span><small>${esc(A(c.agent)?.name || '')} · ${ago(c.updated)}</small></button>`).join('')}</div>` : ''}
-  <p class="sync">Sincronizado con GitHub el ${fdate(S.meta.syncedAt)} · ${S.agents.filter(a => a.commit).map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.repo)}</a>`).join(', ')}</p></div>`;
+  <p class="sync">Sincronizado con GitHub el ${fdate(S.meta.syncedAt)} · ${S.agents.filter(a => a.commit && a.url).map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.repo)}</a>`).join(', ')}</p></div>`;
   if (location.hash !== '#inicio') history.replaceState(null, '', '#inicio');
   const cv = $('#orb'); if (cv) { orbFrame(cv.getContext('2d'), cv.width, (performance.now() - hubT0) / 1000); }
   hubRO?.disconnect(); hubRO = new ResizeObserver(() => drawWires()); hubRO.observe($('#stage')); drawWires();
@@ -492,10 +495,10 @@ async function openAgent(id, chat) {
 function sideHtml() {
   const a = S.agent, list = chatsOf(a.id).concat(a.id === 'video' && S.ex ? [exampleChat()] : []);
   return `<button class="back" data-go="home">← Todos los agentes</button>
-  <div class="ahead">${tile(a)}<div><b>${esc(a.name)}</b>${a.commit ? `<a class="gh" href="${esc(a.url)}" target="_blank" rel="noopener">${GH}${esc(a.repo)} · ${esc(a.commit)}</a>` : `<span class="gh">${GH}${esc(a.repo || '')}</span>`}</div></div>
+  <div class="ahead">${tile(a)}<div><b>${esc(a.name)}</b>${a.commit && a.url ? `<a class="gh" href="${esc(a.url)}" target="_blank" rel="noopener">${GH}${esc(a.repo)} · ${esc(a.commit)}</a>` : `<span class="gh">${icoOf(a)}${esc(srcOf(a))}</span>`}</div></div>
   <button class="newc" data-new="1">+ Nuevo chat</button>
   <nav class="clist" aria-label="Chats">${list.length ? list.map(c => `<button class="citem" data-chat="${esc(c.id)}" aria-current="${S.cur?.id === c.id}"><span>${esc(c.title)}</span><small>${c.example ? 'Ejemplo' : ago(c.updated)}</small></button>`).join('') : '<p class="note" style="padding:8px 10px">Aún no hay chats.</p>'}</nav>
-  <button class="instr" data-instr="1">${a.kind === 'orq' ? 'Ver instrucciones del orquestador' : `Ver instrucciones del agente (${esc(a.commit)}, ${fdate(a.commitDate)})`}</button>`;
+  <button class="instr" data-instr="1">${a.kind === 'orq' ? 'Ver instrucciones del orquestador' : (a.repo ? `Ver instrucciones del agente (${esc(a.commit)}, ${fdate(a.commitDate)})` : `Ver instrucciones del agente (${fdate(a.commitDate)})`)}</button>`;
 }
 function renderAgent() {
   const a = S.agent, c = S.cur, vid = a.kind === 'video';
@@ -658,7 +661,7 @@ $('#view').addEventListener('click', async e => {
   if (d.new) { if (S.busy) return; S.cur = null; S.msgs = []; S.pend = []; renderAgent(); $('#inp').focus(); return; }
   if (d.chat) { if (S.busy) return; const c = d.chat === 'ex_igan' ? exampleChat() : S.chats.find(x => x.id === d.chat); if (c) { S.cur = c; S.msgs = await loadMsgs(c); S.sel = 0; S.pend = []; S.planOpen = !!c.plan && innerWidth > 1100; renderAgent(); } return; }
   if (d.drawer) { $('#side').classList.toggle('open'); return; }
-  if (d.instr) { $('#ovTitle').textContent = S.agent.commit ? `${S.agent.name} · instrucciones de ${S.agent.repo} (${S.agent.commit})` : `${S.agent.name} · instrucciones`; $('#ovBody').textContent = 'Cargando…'; $('#ov').hidden = false; try { $('#ovBody').textContent = await prompt(S.agent.id); } catch (er) { $('#ovBody').textContent = er.message; } $('#ovClose').focus(); return; }
+  if (d.instr) { $('#ovTitle').textContent = S.agent.commit ? `${S.agent.name} · instrucciones de ${srcOf(S.agent)}${S.agent.repo ? ` (${S.agent.commit})` : ''}` : `${S.agent.name} · instrucciones`; $('#ovBody').textContent = 'Cargando…'; $('#ov').hidden = false; try { $('#ovBody').textContent = await prompt(S.agent.id); } catch (er) { $('#ovBody').textContent = er.message; } $('#ovClose').focus(); return; }
   if (d.attach) { $('#file').click(); return; }
   if (t.id === 'send') { S.busy ? S.ctrl?.abort() : send(); return; }
   if (d.s) { $('#inp').value = d.s; autosize(); $('#inp').focus(); return; }

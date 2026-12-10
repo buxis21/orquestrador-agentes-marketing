@@ -37,6 +37,6 @@ Resumen de la sesión de Claude Code en la que se creó este orquestador, para s
 
 ## Pendiente
 
-- Saber dónde vive el agente de Portadas de Instagram. Candidata: la skill `carrusel-instagram-westlabs`. Cuando se sepa, añadirlo en `sync.py`, escribir `reglas/portadas.md` y volver a publicar.
+- Hecho (10 dic): el agente de Portadas de Instagram sale de la skill `carrusel-instagram-westlabs`. Hace la fase de texto (preguntas y guion) y deja el encargo para montar el carrusel con la skill en Claude. Si Alba lo tenía en otro sitio, se cambia en `sync.py` y `reglas/portadas.md`.
 - Decidir si se borra el artefacto duplicado del orquestador (https://claude.ai/artifact/XAfErdpZuTjiikk1oUfHCq), creado antes de pasar el diseño a la app instalada.
 - Opcional: una tarea programada que pase `sync.py --pull` y vuelva a publicar cada noche.

@@ -5,8 +5,12 @@ Uso: python3 sync.py [--pull]
 Lee cada repo de repos/<nombre> (lo clona si falta; con --pull trae lo último),
 y escribe site/agentes.json y site/agentes/<id>.md con las reglas del agente,
 la documentación del repo y el commit del que salen.
+
+Los agentes que salen de una skill de Claude (no de un repo) leen su SKILL.md de
+SKILLS_DIR/<skill>, skills/<skill>, /mnt/skills/user/<skill> o de las skills
+sincronizadas en ~/.claude/plugins. Si no la encuentra, deja el agente como estaba.
 """
-import glob, json, os, subprocess, sys, datetime
+import glob, hashlib, json, os, subprocess, sys, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OWNER = "buxis21"
@@ -23,13 +27,26 @@ AGENTS = [
      "desc": "Correos de anuncio y newsletter de Westlabs AI School para vender formaciones.",
      "docs": ["CLAUDE.md", "plantillas/venta-formacion/README.md"], "examples": [],
      "sugg": ["Correo de venta de la formación de Claude", "Newsletter de enero para clientes"]},
-    {"id": "portadas", "name": "Portadas de Instagram", "repo": None, "color": "#c9477f", "kind": "text", "pending": True,
-     "desc": "Portadas para Instagram con el estilo de Westlabs. Pendiente de conectar.", "docs": [], "examples": [], "sugg": []},
+    {"id": "portadas", "name": "Portadas de Instagram", "repo": None, "skill": "carrusel-instagram-westlabs", "color": "#c9477f", "kind": "text",
+     "desc": "Carruseles para Instagram con foto del equipo: te prepara el guion de cada slide y el encargo para montarlo.",
+     "docs": ["SKILL.md"], "examples": [],
+     "sugg": ["Carrusel sobre los errores al usar ChatGPT en la empresa", "Portada para anunciar la formación de Claude", "Pasa esta idea a carrusel"]},
 ]
 
 
 def git(repo, *a):
     return subprocess.check_output(["git", "-C", repo, *a], text=True).strip()
+
+
+def find_skill(name):
+    home = os.path.expanduser("~")
+    cands = [os.path.join(os.environ.get("SKILLS_DIR", ""), name) if os.environ.get("SKILLS_DIR") else None,
+             os.path.join(HERE, "skills", name), os.path.join("/mnt/skills/user", name), os.path.join(home, ".claude", "skills", name)]
+    cands += sorted(glob.glob(os.path.join(home, ".claude", "plugins", "*", "*", name, "skills", name)))
+    for c in cands:
+        if c and os.path.isfile(os.path.join(c, "SKILL.md")):
+            return c
+    return None
 
 
 def own_commit():
@@ -46,11 +63,42 @@ def main():
     os.makedirs(out, exist_ok=True)
     comun = open(os.path.join(HERE, "reglas", "comun.md"), encoding="utf8").read().strip()
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    try:
+        prev = {m["id"]: m for m in json.load(open(os.path.join(HERE, "site", "agentes.json"), encoding="utf8"))["agents"]}
+    except Exception:
+        prev = {}
     meta = []
     for a in AGENTS:
         m = {k: a[k] for k in ("id", "name", "repo", "color", "kind", "desc", "sugg")}
         m["pending"] = bool(a.get("pending"))
-        if a["repo"]:
+        if a.get("skill"):
+            m["skill"] = a["skill"]
+            path = find_skill(a["skill"])
+            if not path:
+                old = prev.get(a["id"], {})
+                if old.get("commit") and os.path.exists(os.path.join(out, a["id"] + ".md")):
+                    print(f"aviso: no encuentro la skill {a['skill']}; dejo {a['id']} como estaba")
+                    m.update({k: old[k] for k in ("commit", "commitDate", "files", "chars") if k in old})
+                else:
+                    print(f"aviso: no encuentro la skill {a['skill']}; {a['id']} queda pendiente")
+                    m["pending"] = True
+                meta.append(m)
+                continue
+            parts = [comun, "", "=== REGLAS DEL AGENTE ===", open(os.path.join(HERE, "reglas", a["id"] + ".md"), encoding="utf8").read().strip()]
+            raw = b""
+            for rel in a["docs"]:
+                with open(os.path.join(path, rel), "rb") as fh:
+                    data = fh.read()
+                raw += data
+                parts += ["", f"=== SKILL {a['skill']}: {rel} ===", data.decode("utf8").strip()]
+            ver = hashlib.sha256(raw).hexdigest()[:7]
+            old = prev.get(a["id"], {})
+            m["commit"] = ver
+            m["commitDate"] = old["commitDate"] if old.get("commit") == ver and old.get("commitDate") else now
+            m["files"] = list(a["docs"])
+            open(os.path.join(out, a["id"] + ".md"), "w", encoding="utf8").write("\n".join(parts) + "\n")
+            m["chars"] = len("\n".join(parts))
+        elif a["repo"]:
             path = os.path.join(HERE, "repos", a["repo"])
             if not os.path.exists(path):
                 subprocess.check_call(["git", "clone", "-q", "--depth", "1", "--filter=blob:limit=2m",

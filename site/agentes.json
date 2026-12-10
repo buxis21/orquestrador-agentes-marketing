@@ -1,6 +1,6 @@
 {
  "owner": "buxis21",
- "syncedAt": "2026-12-10T16:24:45+00:00",
+ "syncedAt": "2026-12-10T16:28:38+00:00",
  "agents": [
   {
    "id": "orq",
@@ -10,10 +10,10 @@
    "color": "#3aa7d6",
    "kind": "orq",
    "pending": false,
-   "commit": "b0e326f",
-   "commitDate": "2026-12-10T16:24:45+00:00",
-   "commitMsg": "Orquestador de agentes de marketing: bola de píxeles, orquestador, chats por agente y contexto de la conversación",
-   "chars": 7552,
+   "commit": "217a84b",
+   "commitDate": "2026-12-10T16:24:49+00:00",
+   "commitMsg": "Sincroniza agentes.json con el commit del orquestador",
+   "chars": 9150,
    "desc": "Cuéntale lo que necesitas: decide qué agentes lo hacen, en qué orden, y les prepara el encargo.",
    "sugg": [
     "Quiero lanzar la formación de Claude en enero",
@@ -94,9 +94,20 @@
    "repo": null,
    "color": "#c9477f",
    "kind": "text",
-   "desc": "Portadas para Instagram con el estilo de Westlabs. Pendiente de conectar.",
-   "sugg": [],
-   "pending": true
+   "desc": "Carruseles para Instagram con foto del equipo: te prepara el guion de cada slide y el encargo para montarlo.",
+   "sugg": [
+    "Carrusel sobre los errores al usar ChatGPT en la empresa",
+    "Portada para anunciar la formación de Claude",
+    "Pasa esta idea a carrusel"
+   ],
+   "pending": false,
+   "skill": "carrusel-instagram-westlabs",
+   "commit": "c5f91f0",
+   "commitDate": "2026-12-10T16:28:38+00:00",
+   "files": [
+    "SKILL.md"
+   ],
+   "chars": 9083
   }
  ]
 }

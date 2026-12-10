@@ -8,7 +8,7 @@ Página (artefacto de Claude) para trabajar con los agentes de marketing de West
   - Vídeo (`westlabs-video`): plano del reel y encargo para `build.py`.
   - Publicidad (`publi-westlabs`).
   - Newsletter (`newsletter`).
-  - Portadas de Instagram: pendiente de conectar.
+  - Portadas de Instagram: sale de la skill `carrusel-instagram-westlabs`.
 
 Contexto completo de cómo se hizo: `docs/conversacion.md`. Notas para Claude Code: `CLAUDE.md`.
 

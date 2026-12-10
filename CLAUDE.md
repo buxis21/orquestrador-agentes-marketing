@@ -22,7 +22,7 @@ Contexto para Claude Code. Este repo continúa una conversación con Alba (Westl
   - `video` → `buxis21/westlabs-video`: plano del reel y encargo para `build.py`.
   - `publi` → `buxis21/publi-westlabs`.
   - `newsletter` → `buxis21/newsletter`.
-  - `portadas` está pendiente de conectar.
+  - `portadas` → skill `carrusel-instagram-westlabs` (no es un repo): prepara el guion del carrusel y el "Encargo para montar el carrusel", que se hace en una conversación de Claude con la skill. `sync.py` lee su `SKILL.md` de las skills sincronizadas en `~/.claude/plugins`, de `skills/<nombre>` o de `SKILLS_DIR`; si no la encuentra, deja el agente como estaba.
 - **Chats:** se guardan con `db` en `data/users/<uid>`. Cada chat es un documento `c_…` y sus mensajes van en `data/users/<uid>/cmsgs/<chatId>`.
 
 ## Actualizar las reglas de los agentes
